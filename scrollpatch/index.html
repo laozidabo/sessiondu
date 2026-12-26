@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Review long screenshots locally. Align vertical shifts, inspect changed pixels and export compact before/after reports.">
+  <title>ScrollPatch · Screenshot diff</title>
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#6246e5"/><g fill="white"><rect x="6" y="8" width="15" height="6" rx="2"/><rect x="11" y="18" width="15" height="6" rx="2"/></g></svg>ScrollPatch</div>
+  <span class="tagline" data-t="tagline"></span>
+  <div class="spacer"></div>
+  <span class="local" data-i="lock"><span data-t="local"></span></span>
+  <button id="language" class="subtle"></button>
+  <button id="help" class="subtle" data-i="help" data-label="help"></button>
+  <span class="divider"></span>
+  <button id="copy" class="border" data-i="copy" data-label="copy"><span data-t="copy"></span></button>
+  <button id="save" class="primary" data-i="down" data-label="save"><span data-t="save"></span></button>
+</header>
+<main>
+  <aside id="sidebar">
+    <section>
+      <div class="section-head"><h2 data-t="sources"></h2><span id="example" data-t="example"></span>
+        <div class="spacer"></div><button id="swap" class="subtle small" data-i="swap" data-label="swap"></button>
+        <button id="clear" class="subtle small" data-i="x" data-label="clear"></button>
+      </div>
+      <div id="files"></div>
+      <button class="open" id="open" data-i="upload"><span data-t="open"></span></button>
+      <input type="file" id="input" multiple accept="image/png,image/jpeg,image/webp" hidden>
+      <p class="hint" data-t="hint"></p>
+    </section>
+    <section id="change-section">
+      <div class="section-head"><h2 data-t="changes"></h2><span id="total"></span>
+        <div class="spacer"></div>
+        <button id="prev" class="subtle small" data-i="up" data-label="prev"></button>
+        <button id="next" class="subtle small" data-i="downSmall" data-label="next"></button>
+      </div>
+      <div id="changes"></div>
+    </section>
+    <section id="stats">
+      <h2 data-t="stats"></h2>
+      <div class="metric"><span data-t="raw"></span><strong id="raw-count"></strong></div>
+      <div class="bar"><div id="raw-bar"></div></div>
+      <div class="metric"><span data-t="align"></span><strong id="smart-count"></strong></div>
+      <div class="bar"><div id="smart-bar"></div></div>
+      <p id="explain"></p>
+    </section>
+    <div class="bottom"><button class="subtle" id="demo" data-i="reset"><span data-t="demo"></span></button></div>
+  </aside>
+  <article>
+    <div class="toolbar">
+      <button id="menu" data-i="menu" data-label="menu" class="subtle"></button>
+      <div class="tabs">
+        <button id="aligned" data-i="align"><span data-t="align"></span></button>
+        <button id="raw" data-i="diff"><span data-t="raw"></span></button>
+      </div>
+      <div class="spacer"></div>
+      <button id="fold" class="subtle" data-i="fold" data-label="fold"><span data-t="fold"></span></button>
+      <button id="mask" class="subtle" data-i="mask" data-label="mask"></button>
+      <span class="divider"></span>
+      <button id="minus" class="subtle" data-i="minus" data-label="minus"></button>
+      <button id="zoom" class="subtle" data-label="fit"></button>
+      <button id="plus" class="subtle" data-i="plus" data-label="plus"></button>
+    </div>
+    <div id="notice" role="status" hidden></div>
+    <div id="stage">
+      <div class="labels"><div id="label0"></div><div id="label1"></div></div>
+      <div id="frame">
+        <canvas id="view" aria-hidden="true"></canvas>
+        <div id="scroll" tabindex="0" role="region" data-label="review"><div id="extent"></div></div>
+        <div id="rail" aria-hidden="true"></div>
+      </div>
+      <div class="mobile-nav">
+        <button id="mobile-open" class="primary" data-i="upload"><span data-t="openShort"></span></button>
+        <div class="spacer"></div>
+        <button id="back" data-i="up" data-label="prev"></button>
+        <span id="position"></span>
+        <button id="forward" data-i="downSmall" data-label="next"></button>
+      </div>
+    </div>
+    <div id="empty" hidden>
+      <div class="empty-card">
+        <div id="empty-icon" data-i="image"></div>
+        <h1 id="message"></h1>
+        <p id="detail"></p>
+        <button id="choose" class="primary" data-i="upload"><span data-t="open"></span></button>
+        <button id="restore" class="subtle" data-t="demo"></button>
+      </div>
+    </div>
+  </article>
+</main>
+<div id="scrim" hidden></div>
+<div id="drop" hidden data-t="drop"></div>
+<div id="toast" role="status" hidden></div>
+<dialog id="guide">
+  <div class="section-head"><h2 data-t="help"></h2><div class="spacer"></div><button data-i="x" data-label="close" class="subtle" id="close"></button></div>
+  <div id="instructions"></div>
+</dialog>
+<noscript>Enable JavaScript to compare screenshots. All processing runs in this tab.</noscript>
+<script src="src/align.js"></script>
+<script src="src/review.js"></script>
+<script src="src/export.js"></script>
+<script src="src/demo.js"></script>
+<script src="src/view.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>

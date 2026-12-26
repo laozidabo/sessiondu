@@ -1,0 +1,12 @@
+{
+  "name": "scrollpatch",
+  "version": "0.1.0",
+  "description": "Review long screenshots with shift-aware visual diffs in your browser.",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.js",
+    "test:browser": "node scripts/check-browser.mjs"
+  }
+}

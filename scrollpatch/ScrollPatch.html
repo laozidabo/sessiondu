@@ -1,0 +1,1670 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FZ+3yUT7H9tl1lEvmNf5dmeqpRBAj7Y04U377QL9K3I=' 'sha256-7WGTP/OqwKaNcSeFdyGbak+CJQd0v1OId9RmpRYxwKk=' 'sha256-iO2RbcX4uO11EPe8Ib2boY255FDLS8O1JrXqdVJyQlc=' 'sha256-ig2SsOIsAXxIZyRZHQ9P/gYhcwpZXWb/W/gcMHB+7yw=' 'sha256-e0Wt+YowjwGwbgBbYWItjklPJX/fmkn0vnt5/yD0LWU=' 'sha256-vHIVXxTVBdCPLESVnrVtixdDvhE/Nc5dQBssrXrSdbc='; style-src 'self' 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Review long screenshots locally. Align vertical shifts, inspect changed pixels and export compact before/after reports.">
+  <title>ScrollPatch · Screenshot diff</title>
+  <style>:root {
+  --ink:#21212b; --muted:#696a7a; --line:#e3e3e9; --accent:#6246e5; --soft:#f1eeff;
+  --mono:ui-monospace,'SFMono-Regular',Consolas,'Liberation Mono',monospace;
+  font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,"PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--ink); background:white; -webkit-text-size-adjust:100%;
+}
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+body {margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+button {border:0;background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:550;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;cursor:pointer;padding:0 12px;height:36px;border-radius:8px;transition:background .13s,color .13s}
+button:hover {background:#f2f2f6}
+button:active {background:#ebebf1}
+button:focus-visible, #scroll:focus-visible {outline:3px solid #927af4;outline-offset:-3px}
+button:disabled {opacity:.4;cursor:default}
+button.subtle {min-width:34px;padding:0 8px;color:#525363}
+button.subtle:hover {color:var(--ink)}
+button.small {height:28px;padding:0 5px;min-width:28px}
+button.primary {background:var(--accent);color:white;padding:0 15px;box-shadow:0 1px 2px #190b451f}
+button.primary:hover {background:#5035cb}
+button.border {border:1px solid #d9d9e1;box-shadow:0 1px 2px #190b4509}
+button[aria-pressed=true] {color:var(--accent);background:var(--soft)}
+svg {flex:none;display:block}
+.spacer {flex:1}
+.divider {height:21px;width:1px;background:var(--line);margin:0 7px}
+header,.brand,.local,.section-head,.toolbar,.tabs,.labels,.labels>div,.metric,.bottom,.mobile-nav {display:flex;align-items:center}
+header {flex:none;height:68px;padding:0 24px;gap:8px;border-bottom:1px solid var(--line)}
+.brand {gap:10px;font-size:21px;letter-spacing:-.85px;font-weight:720}
+.tagline {color:var(--muted);font-size:13px;margin-left:9px;border-left:1px solid var(--line);padding-left:16px}
+.local {color:#37705e;gap:6px;font-size:12px;font-weight:550;margin-right:9px}
+.local svg {width:14px}
+main {display:flex;flex:1;min-height:0}
+aside {background:#fff;width:292px;display:flex;flex-direction:column;overflow:auto;flex:none;border-right:1px solid var(--line)}
+aside section {padding:19px 20px 21px;border-bottom:1px solid var(--line)}
+h2,p {margin:0}
+h2 {font-size:15px;letter-spacing:-.3px;line-height:24px;font-weight:650}
+.section-head {margin:0 0 12px}
+#example,#total {background:#f1f2f6;color:#67697b;font-size:11px;font-weight:600;border-radius:5px;padding:2px 6px;margin-left:8px}
+#example {color:#6851c6;background:var(--soft)}
+#files {display:grid;gap:8px}
+.file {border:1px solid var(--line);border-radius:9px;height:60px;padding:8px 10px;gap:11px;justify-content:flex-start;width:100%;min-width:0}
+.file canvas,.file .placeholder {width:37px;height:40px;border-radius:4px;flex:none;background:#f0f1f4;display:grid;place-items:center;border:1px solid #1a163311}
+.file .caption {display:block;text-align:left;flex:1;min-width:0}
+.file strong,.file small {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file small {font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:3px}
+.file strong {font-size:13px;font-weight:600}
+.file>svg {color:var(--muted);width:15px}
+.open {width:100%;border:1px dashed #b4adcf;background:#fbfaff;color:#5641c3;margin-top:10px}
+.open:hover {background:var(--soft);border-color:var(--accent)}
+.hint {color:var(--muted);font-size:12px;text-align:center;margin:10px -6px -2px}
+#changes {display:grid;gap:3px;max-height:32vh;overflow:auto;margin:0 -7px}
+#changes>p {padding:8px;color:var(--muted);font-size:13px}
+.change {width:100%;height:51px;padding:0 10px;gap:10px;text-align:left;justify-content:flex-start;border:1px solid transparent}
+.change[aria-current=true] {background:#f6f5ff;border-color:#ded8fe}
+.change .badge {display:grid;place-items:center;flex:none;border-radius:7px;width:30px;height:30px}
+.change .badge.insert {color:#087454;background:#ddf7eb}
+.change .badge.change {color:#9e580d;background:#fff1d5}
+.change .badge.delete {color:#b53557;background:#ffe6ed}
+.change strong {display:block;font-weight:600}
+.change small {font:11px var(--mono);color:var(--muted)}
+.change .amount {font:12px var(--mono);margin-left:auto;color:#59586b}
+#stats {border:0}
+.metric {justify-content:space-between;margin:14px 0 6px;font-size:12px;color:var(--muted)}
+.metric strong {font:600 12px var(--mono);color:#464657}
+.bar {height:6px;background:#f3f3f7;border-radius:3px}
+.bar>div {height:100%;border-radius:3px;background:#b7b7c9}
+#smart-bar {background:var(--accent)}
+#smart-count {color:#5941cf}
+#explain {font-size:12px;color:var(--muted);line-height:1.55;margin:15px 0 0}
+.bottom {margin-top:auto;padding:12px;border-top:1px solid var(--line)}
+.bottom button {font-size:12px}
+article {min-width:0;flex:1;display:flex;flex-direction:column;background:#f3f4f7}
+.toolbar {height:60px;flex:none;background:#fff;gap:3px;padding:0 19px;border-bottom:1px solid var(--line)}
+.tabs {gap:3px;padding:3px;background:#f0f1f5;border-radius:10px}
+.tabs button {height:31px;border-radius:7px;color:#676777}
+.tabs button[aria-pressed=true] {color:#533acf;background:#fff;box-shadow:0 1px 4px #1b14361c}
+#zoom {font:600 12px var(--mono);min-width:58px}
+#notice {background:#fff7df;border-bottom:1px solid #ebddaf;color:#84550a;padding:9px 20px;font-size:13px}
+#stage {min-height:0;display:flex;flex:1;flex-direction:column}
+.labels {padding:0 40px 0 22px;gap:20px;flex:none;height:47px}
+.labels>div {gap:9px;min-width:0;flex:1}
+.labels strong {font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#565867}
+.labels span {font-size:12px;color:#747686;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#frame {flex:1;position:relative;overflow:hidden;min-height:0;background-image:radial-gradient(#dcdde6 .7px,transparent .7px);background-size:13px 13px}
+#scroll,#view {position:absolute;inset:0 21px 0 0}
+#view {pointer-events:none}
+#scroll {overflow:auto;scrollbar-width:none;overscroll-behavior:contain}
+#scroll::-webkit-scrollbar {display:none}
+#rail {position:absolute;right:5px;top:0;bottom:12px;width:13px;border-radius:5px;background:#e5e6ed;cursor:pointer;touch-action:none;overflow:hidden}
+#rail i {display:block;position:absolute;left:2px;right:2px;border-radius:2px;min-height:3px}
+#rail .thumb {left:0;right:0;min-height:12px;background:#7779872b;border:1px solid #83869857;border-radius:4px}
+#menu,.mobile-nav {display:none}
+#drop,#toast,#scrim {position:fixed;z-index:3}
+#drop {inset:12px;border:2px dashed var(--accent);background:#f3f0ffed;color:#5641c3;border-radius:16px;display:grid;place-items:center;font-size:20px;text-align:center;padding:20px;pointer-events:none}
+#toast {left:50%;transform:translateX(-50%);bottom:32px;background:#262631;color:white;padding:12px 18px;border-radius:10px;width:max-content;max-width:90vw;box-shadow:0 3px 14px #19102f27;font-size:13px}
+#empty {flex:1;display:grid;place-items:center;padding:14px;text-align:center;overflow:auto}
+.empty-card {max-width:470px;color:var(--muted)}
+.empty-card h1 {font-size:23px;letter-spacing:-.6px;color:var(--ink);margin:16px auto 6px}
+.empty-card p {margin:0 auto 22px}
+#empty-icon {display:inline-flex;color:var(--accent)}
+#empty-icon svg {width:40px;height:40px}
+dialog {color:var(--ink);border:0;border-radius:15px;max-width:min(480px,93vw);padding:24px;box-shadow:0 12px 64px #1a123854}
+dialog::backdrop,#scrim {background:#1a152f59}
+dialog h2 {font-size:20px}
+dialog p {color:#545566;margin-top:14px;line-height:1.55}
+@media(max-width:1050px) {
+  .tagline,#fold span {display:none}
+  aside {width:265px}
+  aside section {padding:15px 16px}
+  .toolbar {padding:0 10px}
+}
+@media(max-width:860px) {
+  #menu {display:inline-flex;margin-right:4px}
+  aside {display:none;position:fixed;z-index:5;inset:0 auto 0 0;width:min(312px,86vw)}
+  aside.visible {display:flex}
+  #scrim {inset:0;z-index:4}
+  .mobile-nav {display:flex;justify-content:center;gap:3px;background:#fff;border-top:1px solid var(--line);padding:9px 12px;padding-bottom:max(9px,env(safe-area-inset-bottom));font-size:13px}
+  #position {min-width:85px;text-align:center}
+  header {padding:0 14px;height:57px;gap:6px}
+  .local {display:none}
+  #copy span {display:none}
+  #copy {padding:0 9px}
+}
+@media(max-width:600px) {
+  .brand {font-size:17px;gap:6px;letter-spacing:-.7px}
+  .brand svg {width:26px;height:26px}
+  header {gap:2px;padding:0 10px}
+  .divider,#save span,.tabs svg {display:none}
+  #save {padding:0 10px;margin-left:5px}
+  #copy {margin-left:5px}
+  button.subtle {min-width:28px;padding:0 5px}
+  .toolbar {height:52px;gap:0;padding:0 6px}
+  .tabs {gap:0}
+  .tabs button {font-size:12px;padding:0 8px}
+  #zoom {font-size:11px;min-width:40px}
+  .labels {gap:10px;height:43px;padding:0 24px 0 10px}
+  .labels>div {gap:4px;flex-direction:column;align-items:flex-start}
+  .labels span {font-size:10px;max-width:100%}
+  .labels strong {font-size:10px;line-height:1.1;letter-spacing:.8px}
+  #scroll,#view {right:14px}
+  #rail {width:9px;right:3px}
+}
+@media(max-width:369px) {
+  #mask {min-width:24px;padding:0 3px}
+  #zoom {min-width:35px}
+  #menu {margin-right:0}
+  .tabs button {padding:0 6px}
+}
+
+@media(max-width:350px) {
+  .tabs button {font-size:11px;padding:0 4px}
+  .toolbar button.subtle {min-width:24px;padding:0 3px}
+  #zoom {min-width:34px}
+  #mobile-open {padding:0 8px}
+}
+@media(max-width:860px) {
+  #toast {bottom:76px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#6246e5"/><g fill="white"><rect x="6" y="8" width="15" height="6" rx="2"/><rect x="11" y="18" width="15" height="6" rx="2"/></g></svg>ScrollPatch</div>
+  <span class="tagline" data-t="tagline"></span>
+  <div class="spacer"></div>
+  <span class="local" data-i="lock"><span data-t="local"></span></span>
+  <button id="language" class="subtle"></button>
+  <button id="help" class="subtle" data-i="help" data-label="help"></button>
+  <span class="divider"></span>
+  <button id="copy" class="border" data-i="copy" data-label="copy"><span data-t="copy"></span></button>
+  <button id="save" class="primary" data-i="down" data-label="save"><span data-t="save"></span></button>
+</header>
+<main>
+  <aside id="sidebar">
+    <section>
+      <div class="section-head"><h2 data-t="sources"></h2><span id="example" data-t="example"></span>
+        <div class="spacer"></div><button id="swap" class="subtle small" data-i="swap" data-label="swap"></button>
+        <button id="clear" class="subtle small" data-i="x" data-label="clear"></button>
+      </div>
+      <div id="files"></div>
+      <button class="open" id="open" data-i="upload"><span data-t="open"></span></button>
+      <input type="file" id="input" multiple accept="image/png,image/jpeg,image/webp" hidden>
+      <p class="hint" data-t="hint"></p>
+    </section>
+    <section id="change-section">
+      <div class="section-head"><h2 data-t="changes"></h2><span id="total"></span>
+        <div class="spacer"></div>
+        <button id="prev" class="subtle small" data-i="up" data-label="prev"></button>
+        <button id="next" class="subtle small" data-i="downSmall" data-label="next"></button>
+      </div>
+      <div id="changes"></div>
+    </section>
+    <section id="stats">
+      <h2 data-t="stats"></h2>
+      <div class="metric"><span data-t="raw"></span><strong id="raw-count"></strong></div>
+      <div class="bar"><div id="raw-bar"></div></div>
+      <div class="metric"><span data-t="align"></span><strong id="smart-count"></strong></div>
+      <div class="bar"><div id="smart-bar"></div></div>
+      <p id="explain"></p>
+    </section>
+    <div class="bottom"><button class="subtle" id="demo" data-i="reset"><span data-t="demo"></span></button></div>
+  </aside>
+  <article>
+    <div class="toolbar">
+      <button id="menu" data-i="menu" data-label="menu" class="subtle"></button>
+      <div class="tabs">
+        <button id="aligned" data-i="align"><span data-t="align"></span></button>
+        <button id="raw" data-i="diff"><span data-t="raw"></span></button>
+      </div>
+      <div class="spacer"></div>
+      <button id="fold" class="subtle" data-i="fold" data-label="fold"><span data-t="fold"></span></button>
+      <button id="mask" class="subtle" data-i="mask" data-label="mask"></button>
+      <span class="divider"></span>
+      <button id="minus" class="subtle" data-i="minus" data-label="minus"></button>
+      <button id="zoom" class="subtle" data-label="fit"></button>
+      <button id="plus" class="subtle" data-i="plus" data-label="plus"></button>
+    </div>
+    <div id="notice" role="status" hidden></div>
+    <div id="stage">
+      <div class="labels"><div id="label0"></div><div id="label1"></div></div>
+      <div id="frame">
+        <canvas id="view" aria-hidden="true"></canvas>
+        <div id="scroll" tabindex="0" role="region" data-label="review"><div id="extent"></div></div>
+        <div id="rail" aria-hidden="true"></div>
+      </div>
+      <div class="mobile-nav">
+        <button id="mobile-open" class="primary" data-i="upload"><span data-t="openShort"></span></button>
+        <div class="spacer"></div>
+        <button id="back" data-i="up" data-label="prev"></button>
+        <span id="position"></span>
+        <button id="forward" data-i="downSmall" data-label="next"></button>
+      </div>
+    </div>
+    <div id="empty" hidden>
+      <div class="empty-card">
+        <div id="empty-icon" data-i="image"></div>
+        <h1 id="message"></h1>
+        <p id="detail"></p>
+        <button id="choose" class="primary" data-i="upload"><span data-t="open"></span></button>
+        <button id="restore" class="subtle" data-t="demo"></button>
+      </div>
+    </div>
+  </article>
+</main>
+<div id="scrim" hidden></div>
+<div id="drop" hidden data-t="drop"></div>
+<div id="toast" role="status" hidden></div>
+<dialog id="guide">
+  <div class="section-head"><h2 data-t="help"></h2><div class="spacer"></div><button data-i="x" data-label="close" class="subtle" id="close"></button></div>
+  <div id="instructions"></div>
+</dialog>
+<noscript>Enable JavaScript to compare screenshots. All processing runs in this tab.</noscript>
+<script>// Vertical screenshot alignment. All row and column ranges are half-open.
+(function (root) {
+  'use strict';
+
+  function pixels(image) {
+    const { width, height, data } = image || {};
+    if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) ||
+        width < 1 || height < 1 || height > 30000 || width * height > 16777216) {
+      throw new RangeError('Expected positive dimensions, at most 30,000 rows and 16,777,216 pixels.');
+    }
+    if (!ArrayBuffer.isView(data) || data.BYTES_PER_ELEMENT !== 1 ||
+        data.byteLength !== 4 * width * height) {
+      throw new TypeError('Expected four RGBA bytes per pixel.');
+    }
+    // Read whole pixels. Endianness does not affect comparisons. ImageData is
+    // normally aligned, but a caller may also supply an unaligned byte slice.
+    if (data.byteOffset % 4) {
+      const bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+      return new Uint32Array(bytes.slice().buffer);
+    }
+    return new Uint32Array(data.buffer, data.byteOffset, width * height);
+  }
+
+  function rowIds(left, right, width) {
+    const known = new Map();
+    let serial = 0;
+    function index(data) {
+      const rows = new Int32Array(data.length / width);
+      for (let y = 0; y < rows.length; y++) {
+        const start = y * width;
+        let key = 0;
+        for (let x = 0; x < width; x++) {
+          key = Math.imul(key ^ data[start + x], 16777619);
+          key ^= key >>> 16;
+        }
+        const ref = known.get(key);
+        if (!ref) {
+          known.set(key, { data, start, id: ++serial });
+          rows[y] = serial;
+          continue;
+        }
+
+        // A fingerprint only suggests a match. Check the full row. A collision
+        // gets its own ID instead of extending a potentially unbounded bucket.
+        let x = 0;
+        while (x < width && data[start + x] === ref.data[ref.start + x]) x++;
+        rows[y] = x === width ? ref.id : ++serial;
+      }
+      return rows;
+    }
+    return [index(left), index(right)];
+  }
+
+  // Treat a flat band as one possible landmark, regardless of its height.
+  // Repeated bands can still be identified by their immediate surroundings.
+  function landmarks(rows, start, end) {
+    const runs = [];
+    const unique = new Map();
+    function record(key, run) {
+      unique.set(key, unique.has(key) ? null : run);
+    }
+    for (let y = start; y < end;) {
+      const id = rows[y];
+      const at = y++;
+      while (y < end && rows[y] === id) y++;
+      const run = { at, id, n: y - at };
+      runs.push(run);
+      record(id, run);
+    }
+    for (let i = 1; i + 1 < runs.length; i++) {
+      const run = runs[i];
+      run.context = [runs[i - 1].id, run.id, runs[i + 1].id].join('/');
+      record(run.context, run);
+    }
+    return { runs, unique };
+  }
+
+  function anchors(a, b) {
+    // Set aside the matching edges before looking for unique interior rows.
+    const limit = Math.min(a.length, b.length);
+    let head = 0;
+    let tail = 0;
+    while (head < limit && a[head] === b[head]) head++;
+    while (tail < limit - head && a[a.length - tail - 1] === b[b.length - tail - 1]) tail++;
+
+    const result = [];
+    if (head) result.push({ a: 0, b: 0, n: head });
+    if (head + tail < limit) {
+      const left = landmarks(a, head, a.length - tail);
+      const right = landmarks(b, head, b.length - tail);
+      // The left positions are increasing. Keep a longest increasing
+      // subsequence of right positions so the paths never cross.
+      const ends = [];
+      for (const run of left.runs) {
+        const other = (left.unique.get(run.id) && right.unique.get(run.id)) ||
+          (left.unique.get(run.context) && right.unique.get(run.context));
+        if (!other) continue;
+        const x = run.at;
+        const y = other.at;
+        const n = Math.min(run.n, other.n);
+        // A single coincidental scanline (e.g. in a changed glyph) is weak
+        // evidence for a shift. Keep isolated anchors for tiny inputs only.
+        if (n === 1 && limit > 12 &&
+            (x === 0 || y === 0 || a[x - 1] !== b[y - 1]) &&
+            (x + 1 >= a.length || y + 1 >= b.length || a[x + 1] !== b[y + 1])) continue;
+        let lo = 0;
+        let hi = ends.length;
+        while (lo < hi) {
+          const mid = (lo + hi) >>> 1;
+          if (ends[mid].b < y) lo = mid + 1;
+          else hi = mid;
+        }
+        ends[lo] = { a: x, b: y, n, prev: ends[lo - 1] };
+      }
+      const path = [];
+      for (let p = ends[ends.length - 1]; p; p = p.prev) path.push(p);
+      for (let i = path.length - 1; i >= 0; i--) result.push(path[i]);
+    }
+    if (tail) result.push({ a: a.length - tail, b: b.length - tail, n: tail });
+    return result;
+  }
+
+  function compare(before, after, { align = true } = {}) {
+    const left = pixels(before);
+    const right = pixels(after);
+    const { width } = before;
+    if (width !== after.width) throw new RangeError('Screenshots must have the same width.');
+    const path = align ? anchors(...rowIds(left, right, width)) : [];
+    const report = {
+      segments: [], matched: 0, inserted: 0, removed: 0, changed: 0,
+      changedPixels: 0, rawPixels: 0, shifted: 0,
+      fallback: Boolean(align && !path.length)
+    };
+
+    function differences(i, j) {
+      let count = 0;
+      const a = i * width;
+      const b = j * width;
+      for (let x = 0; x < width; x++) {
+        if (left[a + x] !== right[b + x]) count++;
+      }
+      return count;
+    }
+
+    let a = 0;
+    let b = 0;
+    let last;
+    function append(type, n, x0, x1, count) {
+      if (last && last.type === type) {
+        last.n += n;
+        last.x0 = Math.min(last.x0, x0);
+        last.x1 = Math.max(last.x1, x1);
+        last.pixels += count;
+      } else {
+        last = { type, a, b, n, x0, x1, pixels: count };
+        report.segments.push(last);
+      }
+      if (type !== 'insert') a += n;
+      if (type !== 'delete') b += n;
+    }
+
+    function paired(n) {
+      for (let y = 0; y < n; y++) {
+        const i = a * width;
+        const j = b * width;
+        let x0 = width;
+        let x1 = 0;
+        let count = 0;
+        for (let x = 0; x < width; x++) {
+          if (left[i + x] !== right[j + x]) {
+            if (x < x0) x0 = x;
+            x1 = x + 1;
+            count++;
+          }
+        }
+        if (count) {
+          report.changed++;
+          report.changedPixels += count;
+          append('change', 1, x0, x1, count);
+        } else {
+          report.matched++;
+          if (a !== b) report.shifted++;
+          append('equal', 1, 0, 0, 0);
+        }
+      }
+    }
+
+    function gap(heightA, heightB) {
+      const common = Math.min(heightA, heightB);
+      if (heightA === heightB) {
+        paired(common);
+        return;
+      }
+      const extraA = heightA - common;
+      const extraB = heightB - common;
+      // Use one indel per gap. Moving it up by a row replaces one top-
+      // aligned pair with one bottom-aligned pair. Minimize pixel changes
+      // without a quadratic edit matrix; break ties toward top alignment.
+      let split = common;
+      if (path.length) {
+        let best = 0;
+        let delta = 0;
+        for (let i = common - 1; i >= 0; i--) {
+          delta += differences(a + i + extraA, b + i + extraB) - differences(a + i, b + i);
+          if (delta < best) {
+            best = delta;
+            split = i;
+          }
+        }
+      }
+      paired(split);
+      if (extraA) {
+        report.removed += extraA;
+        append('delete', extraA, 0, width, extraA * width);
+      } else {
+        report.inserted += extraB;
+        append('insert', extraB, 0, width, extraB * width);
+      }
+      paired(common - split);
+    }
+
+    for (const anchor of path) {
+      gap(anchor.a - a, anchor.b - b);
+      paired(anchor.n);
+    }
+    gap(before.height - a, after.height - b);
+
+    report.rawPixels = Math.abs(left.length - right.length);
+    const common = Math.min(before.height, after.height);
+    for (let y = 0; y < common; y++) report.rawPixels += differences(y, y);
+    return report;
+  }
+
+  root.ScrollAlign = { compare };
+  if (typeof module !== 'undefined' && module.exports) module.exports = root.ScrollAlign;
+})(globalThis);
+</script>
+<script>// The review model is independent of the DOM and keeps both original y axes.
+(function () {
+  'use strict';
+
+  function groupChanges(segments, gap = 12) {
+    const groups = [];
+    for (const s of segments) {
+      if (s.type === 'equal') continue;
+      const a1 = s.a + (s.type === 'insert' ? 0 : s.n);
+      const b1 = s.b + (s.type === 'delete' ? 0 : s.n);
+      const prev = groups.at(-1);
+      // Keep pure insertions/deletions separate across unchanged rows. Otherwise
+      // grouping would invent a replacement spanning those unchanged pixels.
+      const distance = prev?.type === 'change' && s.type === 'change' ? gap : 0;
+      if (prev && s.a - prev.a1 <= distance && s.b - prev.b1 <= distance) {
+        prev.a1 = a1;
+        prev.b1 = b1;
+        prev.x0 = Math.min(prev.x0, s.x0);
+        prev.x1 = Math.max(prev.x1, s.x1);
+        prev.pixels += s.pixels;
+        if (a1 > prev.a0 && b1 > prev.b0) prev.type = 'change';
+      } else {
+        groups.push({ type: s.type, a0: s.a, a1, b0: s.b, b1,
+          x0: s.x0, x1: s.x1, pixels: s.pixels });
+      }
+    }
+    return groups;
+  }
+
+  // Each row in the virtual scroll surface is a run of source pixels or a fold.
+  // Absolute destination edges avoid seams caused by rounding every run's height.
+  function layout(segments, groups, scale, fold) {
+    const rows = [], marks = [];
+    const context = 64;
+    let y = 0, g = -1;
+    function add(s, height) {
+      const top = Math.round(y);
+      y += height;
+      const end = Math.round(y);
+      rows.push({ ...s, top, end });
+      if (s.type === 'equal' || s.type === 'fold') return;
+      if (g < 0 || s.a >= groups[g].a1 && s.b >= groups[g].b1) {
+        g++;
+        marks.push({ top, end });
+      } else {
+        marks[g].end = end;
+      }
+    }
+    for (const s of segments) {
+      if (fold && groups.length && s.type === 'equal' && s.n > 2 * context + 56 / scale) {
+        const skip = s.n - 2 * context;
+        add({ ...s, n: context }, context * scale);
+        add({ type: 'fold', a: s.a + context, b: s.b + context, n: skip }, 36);
+        add({ ...s, a: s.a + s.n - context, b: s.b + s.n - context, n: context }, context * scale);
+      } else {
+        add(s, s.n * scale);
+      }
+    }
+    return { rows, marks, height: Math.round(y) };
+  }
+
+  function firstVisible(rows, y) {
+    let lo = 0, hi = rows.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (rows[mid].end <= y) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  }
+
+  // Mask is in after-image coordinates. Whole insert/delete bands are drawn separately.
+  function mask(a, b, segments) {
+    const pixels = new Uint8ClampedArray(b.data.length);
+    const width = a.width;
+    for (const s of segments) {
+      if (s.type !== 'change') continue;
+      for (let y = 0; y < s.n; y++) {
+        let i = ((s.a + y) * width + s.x0) * 4;
+        let j = ((s.b + y) * width + s.x0) * 4;
+        for (let x = s.x0; x < s.x1; x++, i += 4, j += 4) {
+          if (a.data[i] !== b.data[j] || a.data[i+1] !== b.data[j+1] ||
+              a.data[i+2] !== b.data[j+2] || a.data[i+3] !== b.data[j+3]) {
+            pixels[j] = 252;
+            pixels[j+1] = 36;
+            pixels[j+2] = 110;
+            pixels[j+3] = 200;
+          }
+        }
+      }
+    }
+    return pixels;
+  }
+
+  const api = { groupChanges, layout, firstVisible, mask };
+  if (typeof module !== 'undefined') module.exports = api;
+  else globalThis.ScrollReview = api;
+})();
+</script>
+<script>// Keep report contents limited to the comparison itself. No file paths or page metadata.
+(function () {
+  'use strict';
+
+  const colors = {
+    ink: '#211f2b', muted: '#656171', violet: '#6246e5', paper: '#f8f7f3', line: '#dad7d2',
+    insert: ['#147457', '#d9f1e5', '#14986e'],
+    delete: ['#b52e57', '#fbe2e9', '#e34373'],
+    change: ['#894909', '#fcebc9', '#eb9213'],
+  };
+  const fmt = n => n.toLocaleString('en-US');
+  const range = (start, end) => start === end ? String(start) : `[${start}, ${end})`;
+
+  function labels(r, count, lang) {
+    const zh = lang === 'zh';
+    const mode = r.fallback ? (zh ? '匹配不足，已按顶部对齐' : 'Top-aligned (too few matches)')
+      : r.aligned === false ? (zh ? '顶部对齐' : 'Top-aligned') : (zh ? '逐行对齐' : 'Row-aligned');
+    const dimensions = `${r.width} × ${r.heightA} → ${r.width} × ${r.heightB} px`;
+    const stats = [
+      [r.inserted, zh ? '新增' : 'added', colors.insert[0]],
+      [r.removed, zh ? '删除' : 'removed', colors.delete[0]],
+      [r.changed, zh ? '修改' : 'edited', colors.change[0]],
+      [r.shifted, zh ? '平移未改' : 'shifted', colors.violet],
+    ].map(([n, title, color]) => ({
+      color, text: zh ? `${title} ${fmt(n)} 行` : `${fmt(n)} ${title} row${n === 1 ? '' : 's'}`,
+    }));
+    return {
+      mode, dimensions, stats,
+      title: zh ? `${fmt(count)} 处变化` : `${fmt(count)} change${count === 1 ? '' : 's'}`,
+      insert: zh ? '新增' : 'Added', delete: zh ? '删除' : 'Removed', change: zh ? '修改' : 'Edited',
+      before: zh ? '修改前' : 'Before', after: zh ? '修改后' : 'After',
+      gap: zh ? '此处无对应行' : 'No matching rows',
+      type: zh ? '类型' : 'Change', pixels: zh ? '差异像素' : 'Diff pixels',
+      axis: zh ? '坐标从 0 开始。区间含起点、不含终点。单个坐标表示插入或删除处。'
+        : 'Coordinates start at 0. Ranges exclude the end. Single positions mark a gap.',
+      detail: zh ? `顶部对齐时差异 ${fmt(r.rawPixels)} px · 修改行内差异 ${fmt(r.changedPixels)} px`
+        : `${fmt(r.rawPixels)} px in top-aligned diff · ${fmt(r.changedPixels)} px in edited rows`,
+    };
+  }
+
+  function markdown(result, groups, lang = 'en') {
+    const t = labels(result, groups.length, lang);
+    const lines = [
+      `### ScrollPatch · ${t.title}`, '', `${t.dimensions} · ${t.mode}`, '',
+      t.stats.map(s => s.text).join(' · '), '', t.detail,
+    ];
+    if (groups.length) {
+      lines.push('', `| # | ${t.type} | ${t.before} (y) | ${t.after} (y) | x | ${t.pixels} |`,
+        '| ---: | --- | --- | --- | --- | ---: |');
+      groups.forEach((g, i) => {
+        lines.push(`| ${i + 1} | ${t[g.type]} | ${range(g.a0, g.a1)} | ${range(g.b0, g.b1)} | ${range(g.x0, g.x1)} | ${fmt(g.pixels)} |`);
+      });
+      lines.push('', t.axis);
+    }
+    return lines.join('\n');
+  }
+
+  const margin = 56, gutter = 32, pane = 800, page = margin * 2 + pane * 2 + gutter;
+  const contextAbove = 72, contextBelow = 40;
+  const header = 190, caption = 78, spacing = 32, footer = 82;
+
+  // Measure first, so an oversized report never triggers a large canvas allocation.
+  function layout(result, groups) {
+    if (groups.length > 24) throw new RangeError('PNG report exceeds 24 changes');
+    const scale = Math.min(2, pane / result.width);
+    const scaled = n => n === 0 ? 0 : Math.max(1, Math.round(n * scale));
+    let y = header;
+    const blocks = groups.map(g => {
+      const top = scaled(Math.min(contextAbove, Math.max(g.a0, g.b0)));
+      const bottom = scaled(Math.min(contextBelow, Math.max(result.heightA - g.a1, result.heightB - g.b1)));
+      const body = scaled(Math.max(g.a1 - g.a0, g.b1 - g.b0));
+      const block = { y: y + caption, top, body, height: top + body + bottom };
+      y += caption + block.height + spacing;
+      return block;
+    });
+    const height = y + footer;
+    if (height > 14000 || page * height > 16000000) throw new RangeError('PNG report exceeds canvas limits');
+    return { blocks, height, scaled };
+  }
+
+  function render(before, after, result, groups, lang = 'en') {
+    const { blocks, height, scaled } = layout(result, groups);
+    const t = labels(result, groups.length, lang);
+    const canvas = document.createElement('canvas');
+    canvas.width = page;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.textBaseline = 'middle';
+    ctx.imageSmoothingQuality = 'high';
+
+    function rect(x, y, width, h, color, radius = 0) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.roundRect(x, y, width, h, radius);
+      ctx.fill();
+    }
+
+    function text(label, x, y, size, color = colors.ink, weight = 500, align = 'left', maxWidth = page) {
+      ctx.fillStyle = color;
+      ctx.font = `${weight} ${size}px system-ui, Arial, "Noto Sans CJK SC", "Noto Sans CJK JP", "DejaVu Sans", sans-serif`;
+      ctx.textAlign = align;
+      ctx.fillText(label, x, y, maxWidth);
+    }
+
+    function placeholder(x, y, width, h) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, width, h);
+      ctx.clip();
+      ctx.fillStyle = '#f2f0eb';
+      ctx.fillRect(x, y, width, h);
+      ctx.strokeStyle = '#dcd9d1';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i = 0; i < width + h; i += 14) {
+        ctx.moveTo(x + i, y);
+        ctx.lineTo(x + i - h, y + h);
+      }
+      ctx.stroke();
+      if (h >= 36 && width >= 236) {
+        rect(x + width / 2 - 116, y + h / 2 - 17, 232, 34, colors.paper, 8);
+        text(t.gap, x + width / 2, y + h / 2, 20, colors.muted, 600, 'center', 210);
+      }
+      ctx.restore();
+    }
+
+    // Draw the source rows intact. Any missing rows occupy a hatched slot, so
+    // context resumes at the same height on both sides even for mixed changes.
+    function preview(image, x, start, end, g, block) {
+      const { y, top, body } = block;
+      const width = scaled(result.width);
+      x += Math.floor((pane - width) / 2);
+      const above = Math.min(start, contextAbove), below = Math.min(image.height - end, contextBelow);
+      const mid = y + top, h = scaled(end - start);
+      rect(x - 1, y - 1, width + 2, block.height + 2, colors.line);
+      rect(x, y, width, block.height, '#ffffff');
+      function slice(row, count, dest) {
+        if (count) ctx.drawImage(image, 0, row, image.width, count, x, dest, width, scaled(count));
+      }
+      slice(start - above, above, mid - scaled(above));
+      slice(start, end - start, mid);
+      if (h < body) placeholder(x, mid + h, width, body - h);
+      slice(end, below, mid + body);
+      if (h) {
+        const left = Math.max(0, scaled(g.x0) - 5);
+        const right = Math.min(width, scaled(g.x1) + 5);
+        ctx.strokeStyle = colors[g.type][2];
+        ctx.lineWidth = 4;
+        ctx.strokeRect(x + left - 2, mid - 3, right - left + 4, h + 6);
+      }
+    }
+
+    rect(0, 0, page, height, colors.paper);
+    rect(margin, 33, 40, 40, colors.violet, 10);
+    rect(margin + 7.5, 43, 19, 7.5, 'white', 3);
+    rect(margin + 13.5, 55.5, 19, 7.5, 'white', 3);
+    text('ScrollPatch', margin + 54, 53, 32, colors.ink, 700);
+    text(`${t.mode}    /    ${t.dimensions}`, page - margin, 53, 24, colors.muted, 500, 'right');
+    text(t.title, margin, 132, 54, colors.ink, 700);
+    let right = page - margin;
+    for (const stat of t.stats.slice().reverse()) {
+      text(stat.text, right, 134, 26, stat.color, 600, 'right', 278);
+      right -= Math.min(ctx.measureText(stat.text).width, 278) + 40;
+    }
+
+    const second = margin + pane + gutter;
+    groups.forEach((g, i) => {
+      const block = blocks[i];
+      const center = block.y - caption / 2;
+      const [fg, bg] = colors[g.type];
+      rect(margin, block.y - caption, page - margin * 2, 2, colors.line);
+      text(String(i + 1).padStart(2, '0'), margin, center, 23, colors.muted, 600);
+      rect(margin + 52, center - 20, 144, 40, bg, 9);
+      text(t[g.type], margin + 124, center, 23, fg, 700, 'center', 130);
+      text(`${t.before}   y ${range(g.a0, g.a1)}`, margin + 222, center, 24, colors.ink, 600, 'left', 560);
+      text(`${t.after}   y ${range(g.b0, g.b1)}`, second, center, 24, colors.ink, 600, 'left', 375);
+      text(`x ${range(g.x0, g.x1)}   ·   ${fmt(g.pixels)} px`, page - margin, center, 22, colors.muted, 500, 'right', 412);
+      preview(before, margin, g.a0, g.a1, g, block);
+      preview(after, second, g.b0, g.b1, g, block);
+    });
+    rect(margin, height - footer, page - margin * 2, 2, colors.line);
+    if (groups.length) text(t.axis, margin, height - 42, 21, colors.muted, 500, 'left', pane);
+    text(t.detail, page - margin, height - 42, 21, colors.muted, 500, 'right', pane);
+    return canvas;
+  }
+
+  const api = { render, markdown };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else globalThis.ScrollExport = api;
+})();
+</script>
+<script>// Two original, offline booking pages. Use one print for the unchanged pixels.
+(() => {
+  "use strict";
+
+  const width = 800, height = 1900, nav = 96, notice = 72, poster = 468;
+  const ink = "#132f2c", paper = "#fffcf5", muted = "#506762", accent = "#c34924";
+
+  function canvas(h) {
+    const el = document.createElement("canvas");
+    el.width = width;
+    el.height = h;
+    return el;
+  }
+
+  function brush(c) {
+    const path = (shape, color, weight = 0) => {
+      const p = typeof shape === "string" ? new Path2D(shape) : shape;
+      if (weight) {
+        c.lineWidth = weight;
+        c.strokeStyle = color;
+        c.stroke(p);
+      } else {
+        c.fillStyle = color;
+        c.fill(p);
+      }
+    };
+    const dot = (x, y, r, color) => {
+      const p = new Path2D();
+      p.arc(x, y, r, 0, Math.PI * 2);
+      path(p, color);
+    };
+    const box = (x, y, w, h, color, radius = 0) => {
+      const p = new Path2D();
+      p.roundRect(x, y, w, h, radius);
+      path(p, color);
+    };
+    const text = (label, x, y, size, weight = 400, color = ink, spacing = 0, serif = false) => {
+      c.fillStyle = color;
+      c.font = weight + " " + size + "px " +
+        (serif ? '"Times New Roman", Times, serif' : 'Arial, Helvetica, sans-serif');
+      c.letterSpacing = spacing + "px";
+      c.fillText(label, x, y);
+    };
+    return { path, dot, box, text };
+  }
+
+  function landscape(c) {
+    const { path, dot, box } = brush(c);
+    let seed = 711;
+    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    const gradient = (top, bottom, a, b) => {
+      const g = c.createLinearGradient(0, top, 0, bottom);
+      g.addColorStop(0, a);
+      g.addColorStop(1, b);
+      return g;
+    };
+
+    // Small irregularities along each cut give the peaks a torn-paper edge.
+    function ridge(color, points, jitter = 2) {
+      const p = new Path2D();
+      p.moveTo(points[0], points[1]);
+      for (let i = 2; i < points.length; i += 2) {
+        const x = points[i - 2], y = points[i - 1];
+        const dx = points[i] - x, dy = points[i + 1] - y;
+        const count = Math.ceil(Math.hypot(dx, dy) / 4);
+        for (let j = 1; j < count; j++) {
+          p.lineTo(x + dx * j / count + jitter * (random() - .5),
+                   y + dy * j / count + jitter * (random() - .5));
+        }
+        p.lineTo(x + dx, y + dy);
+      }
+      path(p, color);
+    }
+
+    box(0, 0, width, poster, gradient(0, 213, "#70b8bd", "#ffe9bc"));
+    dot(594, 120, 92, gradient(32, 182, "#ef572d", "#ff9346"));
+    const cloud = "#fff5d7";
+    path("M-8 88 Q15 88 48 77 Q97 52 154 66 Q178 60 210 60 L153 74 L210 76 L51 90 L-8 105 Z M31 109 L212 83 L128 100 Z M674 46 Q747 42 804 21 V52 L632 57 Z M591 85 L715 71 L780 71 L723 78 Z M746 62 L802 56 V63 Z", cloud);
+    path("M411 152 L490 143 L574 143 L551 148 L636 149 L451 158 Z M0 137 L125 128 L91 138 L199 140 L0 151Z", "#ffedc3");
+    for (const [x, y, s] of [[206, 40, 1], [239, 48, .65], [179, 54, .53]]) {
+      c.save();
+      c.translate(x, y);
+      c.scale(s, s);
+      path("M-15 -5 Q-3 -3 0 3 Q5 -3 17 -2 Q5 0 0 7 Q-5 0 -15 -5", "#174347");
+      c.restore();
+    }
+
+    ridge("#79a19c", [0,148, 52,167, 107,132, 138,160, 172,144, 225,190, 442,152, 511,181, 576,160, 605,179, 665,129, 708,164, 767,115, 800,136, 800,300, 0,300], 5);
+    ridge("#ffecc6", [567,200, 665,129, 707,164, 661,145, 670,160, 647,150, 649,164, 631,158], 4);
+
+    // Snowfields and rock strata on the main massif.
+    ridge(gradient(80, 300, "#16445a", "#599393"), [0,235, 73,197, 144,178, 179,154, 205,163, 246,105, 266,121, 293,89, 312,84, 344,47, 360,58, 393,114, 407,110, 433,134, 453,118, 480,163, 499,158, 547,205, 560,196, 634,241, 800,229, 800,334, 0,334], 5);
+    const ice = "#9aced1", snow = "#fff6d8", gold = "#ffd799";
+    ridge(ice, [76,200, 145,176, 180,153, 205,163, 246,104, 265,120, 293,89, 312,83, 344,46, 361,58, 393,114, 407,109, 433,134, 453,118, 474,156, 452,144, 465,173, 425,148, 453,195, 393,164, 415,203, 378,160, 323,115, 297,137, 286,174, 282,143, 245,204, 253,163, 273,131, 232,157, 261,125, 240,132, 233,148, 224,146, 196,187, 202,169, 176,170, 157,190, 165,171], 3);
+    ridge(snow, [344,46, 360,58, 393,114, 407,110, 434,136, 452,118, 480,163, 499,158, 548,205, 506,181, 492,186, 455,141, 464,169, 448,155, 451,185, 419,158, 436,166, 406,123, 411,147, 386,128, 401,159, 369,132, 375,151, 350,112, 384,133, 359,77, 371,105, 349,85], 3);
+    ridge(gold, [344,46, 346,90, 334,74, 327,90, 314,91, 312,84], 2);
+    ridge("#22556a", [338,74, 324,116, 310,136, 309,161, 299,149, 265,212, 280,198, 276,234, 355,169, 338,170, 340,142, 357,155, 330,112], 3);
+    ridge(ice, [314,109, 302,134, 305,121, 281,137, 284,120], 3);
+    ridge("#377684", [234,259, 324,165, 315,193, 363,165, 349,168, 381,202, 392,198, 475,243, 585,249, 519,290, 238,301], 4);
+    ridge(gold, [246,104, 265,120, 253,119, 222,150], 2);
+    ridge("#70adb2", [95,249, 175,206, 214,176, 187,217, 206,207, 157,261], 4);
+    ridge("#afcebb", [800,157, 676,210, 633,221, 613,243, 502,256, 387,285, 364,339, 800,350], 3);
+    path("M0 246 Q71 259 195 237 Q300 211 437 228 Q281 224 201 253 L248 257 L0 293 Z M231 290 Q283 275 366 275 Q436 275 523 255 L464 289Z", "#ffe3af88");
+    box(0, 230, width, 115, gradient(230, 331, "#fff2c600", "#ffdfab"));
+
+    // The lake is flanked by three layers of evergreens.
+    function pine(x, base, h, color) {
+      const p = new Path2D();
+      const lean = (random() - .5) * h * .07;
+      const levels = Math.max(5, Math.ceil(h / 11));
+      for (const side of [-1, 1]) {
+        p.moveTo(x + lean, base - h);
+        for (let i = 1; i <= levels; i++) {
+          const t = i / levels, y = base - h * (1 - t * .91);
+          const mid = x + lean * (1 - t);
+          const w = side * h * Math.pow(t, .82) * (.10 + random() * .095);
+          p.lineTo(mid + w * .68, y - h * .38 / levels);
+          p.lineTo(mid + w, y);
+          p.lineTo(mid + w * .48, y - h * random() * .86 / levels);
+        }
+        p.lineTo(x + side * h * .013, base);
+        p.lineTo(x - lean * .07, base);
+      }
+      path(p, color);
+    }
+    function bank(color, x0, x1, start, end, depth, scale) {
+      const y = t => start + (end - start) * t + Math.sin(t * 11) * 6 + Math.sin(t * 27) * 2;
+      const points = [x0, depth];
+      for (let i = 0; i <= 180; i++) {
+        const t = i / 180, x = x0 + t * (x1 - x0);
+        const h = scale * (.2 + .9 * random()) * (1 - .8 * t);
+        pine(x, y(t) + 3, h, color);
+        points.push(x, y(t));
+      }
+      ridge(color, points.concat(x1, depth), 1);
+    }
+    box(0, 332, width, 136, gradient(332, 468, "#ffdf9e", "#429599"));
+    for (let i = 0; i < 175; i++) {
+      box(random() * 800, 339 + random() * 128, random() * 65, random() * 2, i % 2 ? "#ffe4a780" : "#328b8e65");
+    }
+    bank("#6e9b90", 0, 552, 211, 336, 334, 17);
+    bank("#477f79", 800, 364, 197, 342, 338, 22);
+    bank("#256365", 0, 430, 216, 357, 352, 38);
+    bank("#104849", 800, 494, 252, 370, 365, 56);
+    bank("#0e3c40", 0, 302, 280, 404, 398, 78);
+    const dark = "#0a292d";
+    for (const [x, h] of [[2,330], [45,270], [78,337], [114,244], [150,193], [191,140], [222,105], [749,227], [795,289]]) {
+      pine(x, 428, h, dark);
+    }
+    ridge(dark, [-4,340, 109,373, 224,422, 337,453, 400,457, 466,445, 511,415, 547,414, 566,399, 625,390, 679,403, 725,369, 804,362, 804,474, -4,474], 6);
+    ridge("#1e5251", [549,415, 578,399, 623,391, 607,399, 630,401, 586,406, 573,415], 3);
+
+    // A walker looking across the water.
+    c.save();
+    c.translate(611, 395);
+    c.scale(1.23, 1.23);
+    path("M-9 -40 L10 -40 L9 -22 L15 -3 L18 0 L8 0 L1 -21 L-2 -29 L-7 -15 L-9 2 L-20 2 L-14 -2 L-13 -18 Z M-7 -63 L-10 -69 L-8 -78 L0 -79 L6 -73 L4 -65 L9 -62 L12 -40 L-12 -38Z", dark);
+    path("M-6 -66 Q-15 -61 -15 -52 L-24 -45 L-21 -41 L-12 -45 L-11 -35 L9 -36 L11 -55 Q7 -67 -6 -66Z", "#f35b29");
+    path("M-14 -52 L-11 -59 L-10 -49 L-21 -41 L-22 -44Z M-10 -38 L-7 -53 L-1 -42 L9 -38Z", "#b5361c");
+    path("M-12 -74 L-9 -76 Q-4 -86 4 -79 L6 -74 Z", "#ff7a30");
+    path("M-5 -62 Q-2 -66 14 -63 L18 -51 L15 -40 L-1 -40Z", dark);
+    box(1, -59, 12, 13, "#96532e", 3);
+    box(-1, -62, 15, 5, "#eba347", 2);
+    path("M-9 -74 L-5 -74 L-4 -66 L-9 -68 L-11 -69Z", "#7f432b");
+    path("M-22 -47 L-28 2", dark, 1.6);
+    dot(-23, -43, 2.7, dark);
+    c.restore();
+    // Fixed print grain. Sample the poster only, never user-provided images.
+    const pixels = c.getImageData(0, nav, width, poster);
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      const grain = (random() + random() - 1) * 24;
+      for (let j = i; j < i + 3; j++) pixels.data[j] += grain;
+    }
+    c.putImageData(pixels, 0, nav);
+  }
+
+  function routeMap(c) {
+    const { path, dot, box, text } = brush(c);
+    const area = new Path2D();
+    area.roundRect(0, 0, 704, 338, 15);
+    c.save();
+    c.clip(area);
+    box(0, 0, 704, 338, "#f0ecda");
+    path("M0 0 H309 Q214 33 239 87 T166 137 Q116 131 118 187 T31 243 L0 231Z M244 355 Q315 313 414 286 T530 180 Q522 146 551 123 T726 42 V361Z", "#cfdbc4");
+    for (const [cx, cy, sx, sy] of [[29,-25,1.3,1], [680,320,1.7,1], [307,190,.38,.72]]) {
+      for (let i = 1; i < 19; i++) {
+        const p = new Path2D();
+        for (let a = 0; a <= Math.PI * 2 + .03; a += .025) {
+          const r = 12 * i * (1 + .13 * Math.sin(4*a) + .1 * Math.cos(6*a + i*.1) + .03*Math.sin(11*a));
+          p.lineTo(cx + sx * Math.cos(a) * r, cy + sy * Math.sin(a) * r);
+        }
+        path(p, "#6f89784a", i % 4 === 0 ? 1.8 : 1);
+      }
+    }
+    path("M-4 303 C52 295 92 266 156 277 S234 334 295 287 S354 158 415 151 S520 82 487 -12", "#8ac0bd", 6);
+    path("M376 151 C355 133 398 120 414 126 Q435 136 450 111 Q457 90 487 91 T507 118 Q469 138 455 136 Q438 166 376 151Z", "#8ac0bd");
+    const trail = "M81 254 C114 230 160 240 164 216 S134 166 175 166 S199 206 250 180 S197 108 255 98 S302 124 353 109 S372 64 413 62 S478 39 522 65 S516 151 543 161 L575 175 L561 199 Q573 200 596 227";
+    path(trail, paper, 11);
+    path(trail, "#e65d2d", 6);
+    for (const [x, y] of [[81,254], [353,109], [596,227]]) {
+      dot(x, y, 12, ink);
+      dot(x, y, 6, paper);
+    }
+    text("Trailhead", 49, 309, 22, 700);
+    text("Mirror Lake", 274, 66, 22, 700);
+    text("Kestrel Pass", 495, 276, 22, 700);
+    dot(654, 48, 26, paper);
+    path("M654 30 L664 63 L654 55 L644 63Z", ink);
+    c.restore();
+  }
+
+  function page(c) {
+    const { path, dot, box, text } = brush(c);
+    c.lineJoin = c.lineCap = "round";
+    box(0, 0, width, height, paper);
+    dot(86, 37, 10, "#ef6432");
+    path("M42 65 L65 25 L88 65 H77 L65 44 L53 65Z M83 50 L93 50 L103 65 H92Z", ink);
+    text("Northline", 116, 62, 39, 700, ink, -1.7);
+    text("Trips", 414, 57, 23, 700);
+    text("Journal", 503, 57, 23);
+    text("About", 614, 57, 23);
+    path("M719 42 H752 M719 55 H752", ink, 3);
+    c.save();
+    c.translate(0, nav);
+    c.beginPath();
+    c.rect(0, 0, width, poster);
+    c.clip();
+    landscape(c);
+    c.restore();
+
+    c.save();
+    c.translate(0, nav + poster);
+    text("NORTH CASCADES   /   WASHINGTON", 48, 58, 17, 700, accent, 2);
+    text("Kestrel Pass", 45, 144, 85, 700, ink, -3.1, true);
+    text("PER PERSON", 606, 58, 17, 700, muted, 1.4);
+    path("M52 203 H82 V232 H52Z M52 212 H82 M60 198 V207 M74 198 V207 M60 220 H64 M71 220 H75 M60 226 H64", ink, 2.5);
+    text("Sat, Sep 12  ·  7:30 am", 100, 226, 28, 500);
+    box(462, 180, 290, 74, ink, 37);
+    text("Reserve a spot", 494, 226, 25, 700, paper);
+    path("M692 217 H717 M708 207 L718 217 L708 227", paper, 2.6);
+    path("M48 296 H752 M48 438 H752 M272 332 V403 M505 332 V403", "#d2d8cd", 2);
+    text("DISTANCE", 48, 350, 17, 700, muted, 1.7);
+    text("ELEVATION GAIN", 309, 350, 17, 700, muted, 1.4);
+    text("DIFFICULTY", 548, 350, 17, 700, muted, 1.7);
+    text("2,340 ft", 308, 400, 38, 700, ink, -1.2);
+    text("Moderate", 546, 400, 37, 700, ink, -1.2);
+    text("The route", 47, 521, 55, 700, ink, -1.5, true);
+    text("Out and back", 600, 516, 23, 400, muted);
+    c.save();
+    c.translate(48, 553);
+    routeMap(c);
+    c.restore();
+
+    path("M64 952 V1138", "#c9d0c4", 3);
+    for (const [i, title, note] of [
+      ["1", "Trailhead", "Meet your guide by the ranger station."],
+      ["2", "Mirror Lake", "Follow the creek through old-growth firs."],
+      ["3", "Kestrel Pass", "Stop for lunch above the tree line."]
+    ]) {
+      const y = 952 + (Number(i) - 1) * 93;
+      dot(64, y, 17, ink);
+      text(i, 59, y + 7, 18, 700, paper);
+      text(title, 103, y + 9, 27, 700);
+      text(note, 103, y + 44, 24, 400, muted);
+    }
+    box(0, 1240, width, 96, ink);
+    text("Northline", 48, 1298, 32, 700, paper, -1);
+    text("Contact", 542, 1296, 21, 400, paper);
+    text("FAQ", 702, 1296, 21, 400, paper);
+    c.restore();
+  }
+
+  function create() {
+    const before = canvas(height), after = canvas(height + notice);
+    const a = before.getContext("2d", { willReadFrequently: true }), b = after.getContext("2d", { willReadFrequently: true });
+    page(a);
+    b.drawImage(before, 0, 0, width, nav, 0, 0, width, nav);
+    b.drawImage(before, 0, nav, width, height - nav, 0, nav + notice, width, height - nav);
+    const { path, box, text } = brush(b);
+    box(0, nav, width, notice, "#ffdc8b");
+    path("M73 132 H79 L93 123 V141 L79 134 H73Z M77 136 L80 144 M99 128 L104 124 M99 136 L104 140", "#553711", 3);
+    text("New September dates are open for booking.", 126, 141, 27, 700, "#553711");
+
+    for (const [c, offset, price, distance] of [
+      [a, 0, "$240", "8.4 mi"], [b, notice, "$285", "9.2 mi"]
+    ]) {
+      const top = nav + poster + offset;
+      const draw = brush(c);
+      draw.text(price, 595, top + 139, 70, 700, ink, -2.4);
+      draw.text(distance, 47, top + 400, 38, 700, ink, -1.2);
+    }
+    return [before, after];
+  }
+
+  globalThis.ScrollDemo = { create };
+})();
+</script>
+<script>// Draw the visible slice only. A zoomed 30,000-row capture never needs a
+// 60,000-row canvas. Both panes share one native scroll container.
+(function () {
+  'use strict';
+  const colors = { insert:'#09996b', change:'#ed8c1c', delete:'#e44267' };
+  const $ = id => document.getElementById(id);
+  const scroller = $('scroll'), canvas = $('view'), rail = $('rail');
+  const ctx = canvas.getContext('2d');
+  let data, geo, layout, thumb, raf;
+  let zoom = 1;
+
+  function resize(reset = false) {
+    if (!data || !scroller.clientWidth) return;
+    const w = scroller.clientWidth, h = scroller.clientHeight;
+    const pad = w <= 600 ? 10 : 21;
+    const pane = Math.max(1, Math.floor((w - 3 * pad) / 2));
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const base = Math.min(8, pane / data.result.width);
+    const limit = Math.max(8, 1 / base);
+    zoom = Math.min(zoom,limit);
+    const scale = base * zoom;
+    const image = Math.round(data.result.width * scale);
+    const oldX = geo ? (scroller.scrollLeft + geo.pane / 2) / geo.scale : 0;
+    const oldY = layout ? (scroller.scrollTop + geo.h / 2) / layout.height : 0;
+    geo = { w, h, pad, pane, image, scale };
+    layout = ScrollReview.layout(data.result.segments, data.groups, scale, data.fold);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    $('extent').style.height = (layout.height + 26) + 'px';
+    $('extent').style.width = (w + Math.max(0, image - pane)) + 'px';
+    $('zoom').textContent = Math.round(scale * 100) + '%';
+    $('minus').disabled = zoom <= 1;
+    $('plus').disabled = zoom >= limit;
+    scroller.scrollLeft = reset ? 0 : oldX * scale - pane / 2;
+    scroller.scrollTop = reset ? 0 : oldY * layout.height - h / 2;
+    rail.replaceChildren();
+    const total = Math.max(1, scroller.scrollHeight);
+    layout.marks.forEach(({top, end}, i) => {
+      const mark = document.createElement('i');
+      mark.style.background = colors[data.groups[i].type];
+      mark.style.top = 'min(calc(100% - 3px), ' + 100 * top / total + '%)';
+      mark.style.height = 100 * (end-top) / total + '%';
+      rail.append(mark);
+    });
+    thumb = document.createElement('i');
+    thumb.className = 'thumb';
+    thumb.style.height = 100 * h / total + '%';
+    rail.append(thumb);
+    paint();
+  }
+
+  function paint() {
+    if (!data || !geo || !layout) return;
+    const { w, h, pad, pane, image, scale } = geo;
+    const y = scroller.scrollTop;
+    const x = scroller.scrollLeft;
+    const start = ScrollReview.firstVisible(layout.rows, y);
+    thumb.style.top = 100 * y / Math.max(1,scroller.scrollHeight) + '%';
+    ctx.clearRect(0, 0, w, h);
+    ctx.imageSmoothingEnabled = scale < 1;
+    ctx.font = '600 12px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let side = 0; side < 2; side++) {
+      const left = pad + side * (pane + pad);
+      const origin = Math.max(0, (pane - image)/2) + left - x;
+      const width = Math.min(pane, image), edge = Math.max(left, origin);
+      const src = data.canvases[side];
+      ctx.save();
+      ctx.shadowColor = '#2222391e';
+      ctx.shadowBlur = 9;
+      ctx.shadowOffsetY = 3;
+      ctx.fillStyle = 'white';
+      ctx.fillRect(edge, 0, width, Math.min(h, layout.height - y));
+      ctx.restore();
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(edge, 0, width, h);
+      ctx.clip();
+      for (let i = start; i < layout.rows.length; i++) {
+        const s = layout.rows[i];
+        const top = s.top - y, height = s.end - s.top;
+        if (top > h) break;
+        if (!height) continue;
+        const missing = side ? s.type === 'delete' : s.type === 'insert';
+        if (missing || s.type === 'fold') {
+          ctx.fillStyle = missing ? '#f5f6f9' : '#edebf8';
+          ctx.fillRect(edge, top, width, height);
+          if (missing) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(edge,top,width,height);
+            ctx.clip();
+            ctx.strokeStyle = '#e1e3ec';
+            ctx.beginPath();
+            const from = Math.max(top, 0);
+            const to = Math.min(h,top+height);
+            for (let j = edge - (to-from) + top % 9; j < edge + width; j+=9) {
+              ctx.moveTo(j, to);
+              ctx.lineTo(j+to-from, from);
+            }
+            ctx.stroke();
+            ctx.restore();
+          }
+          if (height > 18 && width > 65) {
+            const label = data.label(s.type, s.n);
+            const middle = (Math.max(0,top) + Math.min(h,top + height))/2;
+            const size = Math.min(width - 6, ctx.measureText(label).width + 20);
+            ctx.fillStyle = missing ? '#f5f6f9' : '#edebf8';
+            ctx.fillRect(edge + (width-size)/2,middle-9,size,18);
+            ctx.fillStyle = missing ? '#676979' : '#594d91';
+            ctx.fillText(label, edge + width/2, middle, Math.max(1,size-8));
+          }
+        } else {
+          const sourceY = side ? s.b : s.a;
+          ctx.drawImage(src, 0, sourceY, src.width, s.n, origin, top, image, height);
+          if (side && data.mask && s.type === 'change') {
+            ctx.drawImage(data.mask, 0, sourceY, src.width, s.n, origin, top, image, height);
+          }
+        }
+      }
+      ctx.restore();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = '#20213626';
+      ctx.strokeRect(edge+.5, .5-y, width-1, layout.height-1);
+      // Tiny edits must stay visible, even if a single pixel row rounds to zero.
+      layout.marks.forEach(({top, end}, i) => {
+        if (end < y - 6 || top > y + h + 6) return;
+        const g = data.groups[i];
+        if (g.type === 'insert' && !side || g.type === 'delete' && side) return;
+        const x0 = Math.max(edge, origin + g.x0 * scale - 4);
+        const x1 = Math.min(edge + width, origin + g.x1 * scale + 4);
+        if (x1 <= x0) return;
+        const margin = g.type === 'change' ? 4 : 0;
+        ctx.lineWidth = i === data.active ? 2.5 : 2;
+        ctx.strokeStyle = colors[g.type];
+        ctx.strokeRect(x0, top - y - margin + 1, x1-x0, Math.max(3, end - top + margin*2 - 2));
+      });
+    }
+  }
+
+  function focus(index) {
+    const mark = layout?.marks[index];
+    if (!mark || !data) return;
+    const group = data.groups[index];
+    data.active = index;
+    scroller.scrollTop = Math.max(0, Math.min(mark.top - 40, (mark.top + mark.end - geo.h) / 2));
+    scroller.scrollLeft = ((group.x0 + group.x1) * geo.scale - geo.pane) / 2;
+    paint();
+  }
+
+  function jump(event) {
+    if (!data || !layout) return;
+    const rect = rail.getBoundingClientRect();
+    const y = (event.clientY - rect.top) / rect.height * scroller.scrollHeight;
+    scroller.scrollTop = y - geo.h / 2;
+  }
+  rail.addEventListener('pointerdown', event => {
+    rail.setPointerCapture(event.pointerId);
+    jump(event);
+  });
+  rail.addEventListener('pointermove', event => {
+    if (rail.hasPointerCapture(event.pointerId)) jump(event);
+  });
+  scroller.addEventListener('scroll', () => {
+    if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint(); });
+  }, { passive:true });
+  new ResizeObserver(() => {
+    if (data && (!geo || geo.w !== scroller.clientWidth || geo.h !== scroller.clientHeight)) resize();
+  }).observe(scroller);
+
+  function zoomTo(value) {
+    const mark = layout.marks[data.active];
+    const group = data.groups[data.active];
+    const x = scroller.scrollLeft, y = scroller.scrollTop;
+    const inView = mark && mark.top < y + geo.h && mark.end > y &&
+      group.x0 * geo.scale < x + geo.pane && group.x1 * geo.scale > x;
+    zoom = value;
+    resize();
+    if (inView) focus(data.active);
+  }
+
+  $('minus').onclick = () => zoomTo(Math.max(1, zoom / 2));
+  $('plus').onclick = () => zoomTo(zoom * 2);
+  $('zoom').onclick = () => zoomTo(1);
+  globalThis.ScrollView = {
+    show(options, reset) {
+      data = options;
+      if (!data) {
+        canvas.width = canvas.height = 0;
+        rail.replaceChildren();
+        layout = geo = thumb = null;
+        return;
+      }
+      if (reset) zoom = 1;
+      resize(reset);
+    },
+    focus
+  };
+})();
+</script>
+<script>(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const icons = {
+    lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',
+    help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14 M12 17v.1',
+    copy:'M9 8h11v13H9z M5 16H4V3h11v1',
+    down:'M12 3v12 M7 10l5 5 5-5 M4 15v5h16v-5',
+    swap:'M6 20V4l-4 4 M6 4l4 4 M18 4v16l4-4 M18 20l-4-4',
+    x:'M6 6l12 12M6 18L18 6',
+    upload:'M12 16V3 M7 8l5-5 5 5 M4 15v5h16v-5',
+    up:'M6 15l6-6 6 6',downSmall:'M6 9l6 6 6-6',
+    align:'M3 5h7v5H3z M14 5h7v5h-7z M3 14h7v5H3z M14 14h7v5h-7z',
+    diff:'M3 6h12v12H3z M9 3h12v12H9z',
+    fold:'M4 9h16M4 15h16 M9 2l3 3 3-3 M9 22l3-3 3 3',
+    mask:'M2 12Q12-4 22 12Q12 28 2 12 M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+    minus:'M5 12h14',plus:'M5 12h14M12 5v14',menu:'M4 5h16M4 12h16M4 19h16',
+    image:'M3 4h18v16H3z M3 17l5-5 4 4 4-5 5 6 M10 9a1 1 0 1 1-2 0 1 1 0 1 1 2 0',
+    reset:'M3 4v6h6 M3 10a9 9 0 1 1 2 8',
+    edit:'M4 16L17 3l4 4L8 20l-5 1z M14 6l4 4',
+    replace:'M3 7h16l-4-4 M21 17H5l4 4'
+  };
+  function icon(name) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    const path = document.createElementNS(svg.namespaceURI,'path');
+    for (const [k,v] of Object.entries({viewBox:'0 0 24 24',width:17,height:17,fill:'none',
+      stroke:'currentColor','stroke-width':1.8,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':true})) {
+      svg.setAttribute(k,v);
+    }
+    path.setAttribute('d',icons[name]);
+    svg.append(path);
+    return svg;
+  }
+  document.querySelectorAll('[data-i]').forEach(el => el.prepend(icon(el.dataset.i)));
+  const words = {
+    tagline:['Screenshot diff','长截图对比'],local:['Local only','仅在本地处理'],help:['How to use ScrollPatch','使用帮助'],
+    copy:['Copy Markdown','复制 Markdown'],save:['Export PNG','导出 PNG'],sources:['Screenshots','截图'],
+    swap:['Swap before and after','交换截图'],clear:['Clear screenshots','清空截图'],example:['Sample','示例'],
+    openShort:['Open images','打开截图'],open:['Open screenshots','打开截图'],hint:['Drop or paste two equal-width images','可拖放或粘贴两张等宽截图'],
+    changes:['Changes','变化'],prev:['Previous change (K)','上一处变化 (K)'],next:['Next change (J)','下一处变化 (J)'],
+    stats:['Pixels flagged','标记的像素数'],raw:['Top aligned','顶部对齐'],align:['Shift-aware','自动对齐'],
+    demo:['Load sample','载入示例'],menu:['Screenshots and changes','截图与变化列表'],
+    fold:['Fold unchanged','折叠未变区域'],mask:['Highlight changed pixels on the right','在右图高亮变化像素'],
+    minus:['Zoom out','缩小'],plus:['Zoom in','放大'],fit:['Fit width','适应宽度'],close:['Close','关闭'],
+    review:['Screenshot comparison. Use J and K to jump between changes.','截图对比，按 J 和 K 切换变化区域。'],
+    drop:['Drop screenshots here','将截图拖到这里'],before:['Before','原图'],after:['After','新图'],
+    replace:['Replace','替换'],insert:['Added','新增'],delete:['Removed','删除'],change:['Modified','修改'],
+    identical:['No pixel differences','像素完全相同'],noPair:['Waiting for two screenshots','等待两张截图'],
+    noFiles:['Compare two screenshots','对比两张截图'],needBefore:['Add the before screenshot','添加原图'],needAfter:['Add the after screenshot','添加新图'],
+    formats:['Drop or paste PNG, JPEG or WebP. Use equal widths and the same device scale.','拖入或粘贴 PNG、JPEG 或 WebP。请使用相同的截图宽度和设备缩放比例。'],
+    mismatch:['Widths differ','截图宽度不同'],mismatchTip:['Replace a screenshot or open a new pair. Images are never stretched to fit.','请替换一张截图，或重新选择一组。工具会保留原始像素比例。'],
+    invalid:['Could not decode the image. Use a valid PNG, JPEG or WebP.','无法解码图片。请选用有效的 PNG、JPEG 或 WebP。'],
+    size:['Each image must fit within 16,777,216 pixels, 8,192 px wide and 30,000 px high.','单图不能超过 16,777,216 像素，宽度上限 8,192，高度上限 30,000。'],
+    count:['Open one or two screenshots at once.','请一次选一张或两张截图。'],
+    fail:['The browser could not process these images. Try smaller PNGs.','浏览器处理失败，请尝试更小的 PNG。'],
+    copied:['Markdown copied','已复制 Markdown'],downloaded:['Clipboard unavailable. Saved a Markdown file.','剪贴板不可用，已导出 Markdown 文件。'],
+    tooBig:['Report too large for PNG. Copy Markdown for the full list.','报告超出 PNG 导出限制，请复制 Markdown 获取完整列表。'],
+    fallback:['Too few matching rows for reliable alignment. Showing the top-aligned comparison.','缺少可靠的匹配行，已切换为顶部对齐。'],
+    key1:['Open two screenshots at once, or paste one at a time. The first becomes Before. Use the arrows beside Screenshots to swap them.','一次打开两张截图或逐张粘贴。第一张会作为原图。使用截图旁的交换按钮可调换顺序。'],
+    key2:['Shift-aware mode matches identical rows, leaving gaps for inserted or removed content. Repeated patterns can be ambiguous. Check Top aligned for the unshifted view.','自动对齐会匹配相同行，为新增或删除内容留出空位。重复图案可能产生歧义，请用顶部对齐复核。'],
+    key3:['Use J / K to step through changes. Use the eye to see individual changed pixels on the right. Zoom both sides together and scroll horizontally to pan. Click the percentage to fit.','按 J / K 切换变化。眼睛按钮会在右图标出像素差异。两侧同步缩放，横向滚动可平移。点击百分比恢复适应宽度。'],
+    key4:['Counts include every inserted and removed pixel. Nearby edits are grouped. Coordinates start at zero and exclude the end. PNG includes surrounding image content. Review it before sharing.','统计包含所有新增与删除的像素。相邻改动会合并。坐标从零开始，右端点不计入范围。PNG 包含周边截图内容，请在分享前检查。'],
+    key5:['Images stay in this tab. No uploads, tracking or persistent storage. Use still PNGs for exact comparisons.','图片仅在当前页面内处理。无上传、跟踪或持久化存储。精确对比建议使用静态 PNG。']
+  };
+  let zh = navigator.language.toLowerCase().startsWith('zh');
+  const t = key => words[key][Number(zh)];
+  const fmt = n => n.toLocaleString('en-US');
+  const el = (tag, text, cls) => {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (cls) node.className = cls;
+    return node;
+  };
+  let images = [null,null], sample = false, active = 0, aligned = true, folded = false, highlight = false;
+  let pair, result, groups, mask, target, generation = 0, timer;
+  const lang = () => zh ? 'zh' : 'en';
+
+  function toast(text) {
+    clearTimeout(timer);
+    $('toast').textContent = text;
+    $('toast').hidden = false;
+    timer = setTimeout(() => $('toast').hidden = true, 3800);
+  }
+
+  function label(type,n) {
+    if (type === 'fold') return zh ? '折叠 ' + fmt(n) + ' 行' : fmt(n) + ' unchanged rows';
+    return zh ? t(type) + ' ' + n + ' px' : n + ' px ' + t(type).toLowerCase();
+  }
+
+  function translate() {
+    document.documentElement.lang = zh ? 'zh-CN' : 'en';
+    document.title = 'ScrollPatch · ' + t('tagline');
+    $('language').textContent = zh ? 'EN' : '中文';
+    $('language').title = zh ? 'Switch to English' : '切换为中文';
+    document.querySelectorAll('[data-t]').forEach(node => node.textContent = t(node.dataset.t));
+    document.querySelectorAll('[data-label]').forEach(node => {
+      node.title = t(node.dataset.label);
+      node.setAttribute('aria-label', node.title);
+    });
+    $('instructions').replaceChildren(...['key1','key2','key3','key4','key5','size'].map(k => el('p',t(k))));
+  }
+
+  function fileCard(image,i) {
+    const button = el('button',undefined,'file');
+    const title = t(i ? 'after' : 'before');
+    let preview = el('span', undefined, 'placeholder');
+    preview.append(icon('image'));
+    const caption = el('span',undefined,'caption');
+    const c = image?.canvas;
+    caption.append(el('strong',image ? image.name : title),el('small',image ?
+      title + ' · ' + c.width + ' × ' + c.height : t('open')));
+    if (image) {
+      preview = el('canvas');
+      preview.width = 74;
+      preview.height = 80;
+      const h = Math.min(c.height,c.width * 80/74);
+      preview.getContext('2d').drawImage(c,0,0,c.width,h,0,0,74,74*h/c.width);
+    }
+    button.title = (image ? t('replace') : t('open')) + ' · ' + title;
+    button.append(preview,caption,icon(image ? 'replace' : 'plus'));
+    button.onclick = () => pick(i);
+    return button;
+  }
+
+  function go(index) {
+    if (!groups.length) return;
+    active = (index + groups.length) % groups.length;
+    $('changes').querySelector('[aria-current=true]')?.removeAttribute('aria-current');
+    const current = $('changes').children[active];
+    current.setAttribute('aria-current','true');
+    current.scrollIntoView({block:'nearest'});
+    $('position').textContent = t('changes') + ' ' + (active+1) + ' / ' + groups.length;
+    drawer(false);
+    ScrollView.focus(active);
+  }
+
+  function entry(g,i) {
+    const button = el('button',undefined,'change');
+    const badge = el('span',undefined,'badge ' + g.type);
+    badge.append(icon({insert:'plus',delete:'minus',change:'edit'}[g.type]));
+    const info = el('span');
+    const del = g.type === 'delete';
+    const range = del ? [g.a0,g.a1] : [g.b0,g.b1];
+    info.append(el('strong',t(g.type)),el('small','y ' + range.join(' – ')));
+    const amount = g.type === 'change' ? fmt(g.pixels) + ' px' :
+      (del ? '−' : '+') + (range[1]-range[0]) + ' px';
+    button.append(badge,info,el('span',amount,'amount'));
+    if (active === i) button.setAttribute('aria-current','true');
+    button.title = t(del ? 'before':'after') + ' · x [' + g.x0 + ', ' + g.x1 + ') · y [' + range.join(', ') + ')';
+    button.onclick = () => go(i);
+    return button;
+  }
+
+  function stats() {
+    const r = pair.smart;
+    const smart = r.changedPixels + r.width * (r.inserted + r.removed);
+    const max = Math.max(1,r.rawPixels,smart);
+    $('raw-count').textContent = fmt(r.rawPixels);
+    $('smart-count').textContent = fmt(smart);
+    $('raw-bar').style.width = 100*r.rawPixels/max + '%';
+    $('smart-bar').style.width = 100*smart/max + '%';
+    $('explain').textContent = r.shifted ?
+      (zh ? '已对齐 ' + fmt(r.shifted) + ' 行仅发生位移的内容。' :
+      fmt(r.shifted) + ' identical rows lined up after a vertical shift.') :
+      (zh ? '统计包含新增与删除的像素。' : 'Totals include added and removed pixels.');
+  }
+
+  function imagePixels(c) {
+    return c.getContext('2d').getImageData(0,0,c.width,c.height);
+  }
+
+  function show(reset) {
+    $('mask').setAttribute('aria-pressed',String(highlight));
+    $('fold').setAttribute('aria-pressed',String(folded));
+    if (!pair) return ScrollView.show(null);
+    if (highlight && !mask) {
+      const [a,b] = images.map(x => imagePixels(x.canvas));
+      const pixels = ScrollReview.mask(a,b,result.segments);
+      mask = el('canvas');
+      mask.width = b.width;
+      mask.height = b.height;
+      mask.getContext('2d').putImageData(new ImageData(pixels,b.width,b.height),0,0);
+    }
+    ScrollView.show({ result, groups, label, active, canvases:images.map(x=>x.canvas),
+      fold:folded, mask:highlight ? mask : null }, reset);
+  }
+
+  function render(reset = true) {
+    if (reset) active = 0;
+    result = pair && (aligned ? pair.smart : pair.raw);
+    groups = result ? ScrollReview.groupChanges(result.segments) : [];
+    $('files').replaceChildren(...images.map(fileCard));
+    $('example').hidden = !sample;
+    $('stage').hidden = !pair;
+    $('empty').hidden = !!pair;
+    $('stats').hidden = !pair;
+    $('notice').hidden = !result?.fallback;
+    $('notice').textContent = t('fallback');
+    $('swap').disabled = !images.every(Boolean);
+    $('clear').disabled = !images.some(Boolean);
+    $('aligned').setAttribute('aria-pressed',String(aligned));
+    $('raw').setAttribute('aria-pressed',String(!aligned));
+    for (const name of ['aligned','raw','fold','mask','minus','plus','copy','save','zoom']) $(name).disabled = !pair;
+    for (const name of ['prev','next','back','forward']) $(name).disabled = groups.length < 2;
+    $('total').textContent = groups.length;
+    $('changes').replaceChildren(...(groups.length ? groups.map(entry) : [el('p', t(pair ? 'identical':'noPair'))]));
+    $('position').textContent = groups.length ? t('changes') + ' ' + (active+1) + ' / ' + groups.length : t('identical');
+    if (pair) {
+      images.forEach((im,i) => $('label'+i).replaceChildren(el('strong',t(i?'after':'before')),el('span',im.name)));
+      stats();
+    } else {
+      $('label0').replaceChildren();
+      $('label1').replaceChildren();
+      const [a,b] = images;
+      $('message').textContent = t(a && b ? 'mismatch' : a ? 'needAfter' : b ? 'needBefore' : 'noFiles');
+      $('detail').textContent = a && b ? a.canvas.width + ' px / ' + b.canvas.width + ' px. ' + t('mismatchTip') : t('formats');
+    }
+    show(reset);
+  }
+
+  function load(items, isDemo = false, fromQueue = false) {
+    if (!fromQueue) generation++;
+    let comparison = null;
+    if (items.every(Boolean) && items[0].canvas.width === items[1].canvas.width) {
+      const [a,b] = items.map(x => imagePixels(x.canvas));
+      const compare = align => ({
+        ...ScrollAlign.compare(a,b,{align}),
+        width:a.width, heightA:a.height, heightB:b.height, aligned:align
+      });
+      comparison = { smart:compare(true), raw:compare(false) };
+    }
+    // Keep the previous pair usable if decoding or reading pixels failed.
+    pair = comparison;
+    images = items;
+    sample = isDemo;
+    mask = null;
+    aligned = true;
+    folded = highlight = false;
+    $('toast').hidden = true;
+    drawer(false);
+    render();
+  }
+
+  function demo() {
+    load(ScrollDemo.create().map((canvas,i) => ({canvas, name: i ? 'northline-v2.png' : 'northline-v1.png'})),true);
+  }
+
+  async function decode(file) {
+    if (!['image/png','image/jpeg','image/webp'].includes(file.type)) throw new Error('invalid');
+    const image = new Image();
+    const url = URL.createObjectURL(file);
+    try {
+      image.src = url;
+      try { await image.decode(); } catch { throw new Error('invalid'); }
+      const w = image.naturalWidth, h = image.naturalHeight;
+      if (!w || !h || w > 8192 || h > 30000 || w*h > 16777216) throw new Error('size');
+      const c = el('canvas');
+      c.width = w;
+      c.height = h;
+      c.getContext('2d',{willReadFrequently:true}).drawImage(image,0,0);
+      return {canvas:c,name:file.name || 'screenshot'};
+    } finally { URL.revokeObjectURL(url); }
+  }
+
+  // Serialize quick successive pastes. A clear, swap or sample load cancels
+  // queued work, including late failures from an earlier selection.
+  let imports = Promise.resolve();
+  function openFiles(files, slot) {
+    if (!files.length || files.length > 2) return toast(t('count'));
+    const ticket = generation;
+    const selection = Array.from(files);
+    imports = imports.then(async () => {
+      if (ticket !== generation) return;
+      const incoming = await Promise.all(selection.map(decode));
+      if (ticket !== generation) return;
+      if (incoming.length === 2) return load(incoming, false, true);
+      const next = sample ? [null,null] : images.slice();
+      const index = slot ?? (next[0] ? 1 : 0);
+      next[index] = incoming[0];
+      load(next, false, true);
+    }).catch(err => {
+      if (ticket === generation) toast(t(['invalid','size'].includes(err.message) ? err.message : 'fail'));
+    });
+  }
+
+  function pick(slot) {
+    target = slot;
+    $('input').multiple = slot == null;
+    $('input').value = '';
+    $('input').click();
+  }
+
+  function download(blob, name) {
+    const link = el('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  }
+
+  $('copy').onclick = async () => {
+    const text = ScrollExport.markdown(result,groups,lang());
+    try {
+      await navigator.clipboard.writeText(text);
+      toast(t('copied'));
+    } catch {
+      download(new Blob([text],{type:'text/markdown;charset=utf-8'}),'scrollpatch.md');
+      toast(t('downloaded'));
+    }
+  };
+  $('save').onclick = () => {
+    try {
+      const canvas = ScrollExport.render(images[0].canvas,images[1].canvas,result,groups,lang());
+      canvas.toBlob(blob => blob ? download(blob,'scrollpatch.png') : toast(t('fail')),'image/png');
+    } catch (err) {
+      toast(t(err instanceof RangeError ? 'tooBig':'fail'));
+    }
+  };
+
+  function drawer(open) {
+    $('sidebar').classList.toggle('visible',open);
+    $('scrim').hidden = !open;
+    $('menu').setAttribute('aria-expanded',String(open));
+  }
+  $('menu').onclick = () => drawer(true);
+  $('scrim').onclick = () => drawer(false);
+  $('help').onclick = () => $('guide').showModal();
+  $('close').onclick = () => $('guide').close();
+  $('language').onclick = () => { zh = !zh; translate(); render(false); };
+  $('input').onchange = event => {
+    openFiles(event.target.files,target);
+    event.target.value = '';
+  };
+  $('mobile-open').onclick = $('open').onclick = $('choose').onclick = () => pick();
+  $('clear').onclick = () => load([null,null]);
+  $('swap').onclick = () => load(images.slice().reverse(),sample);
+  $('restore').onclick = $('demo').onclick = demo;
+  $('prev').onclick = $('back').onclick = () => go(active-1);
+  $('next').onclick = $('forward').onclick = () => go(active+1);
+  $('fold').onclick = () => { folded = !folded; show(false); if (groups.length) ScrollView.focus(active); };
+  $('mask').onclick = () => { highlight = !highlight; show(false); };
+  $('aligned').onclick = $('raw').onclick = event => {
+    if (aligned === (event.currentTarget.id === 'aligned')) return;
+    aligned = !aligned;
+    mask = null;
+    highlight = !aligned;
+    render();
+  };
+  window.addEventListener('keydown',event => {
+    if ($('guide').open || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === 'Escape') drawer(false);
+    if (event.key.toLowerCase() === 'j') go(active+1);
+    if (event.key.toLowerCase() === 'k') go(active-1);
+  });
+  window.addEventListener('paste',event => {
+    if (event.clipboardData?.files.length && !$('guide').open) {
+      event.preventDefault();
+      openFiles(event.clipboardData.files);
+    }
+  });
+  window.addEventListener('dragover',event => {
+    event.preventDefault();
+    if (event.dataTransfer.types.includes('Files')) $('drop').hidden = false;
+  });
+  window.addEventListener('dragleave',event => {
+    if (!event.relatedTarget) $('drop').hidden = true;
+  });
+  window.addEventListener('drop',event => {
+    event.preventDefault();
+    $('drop').hidden = true;
+    const file = event.target.closest('.file');
+    const index = file && Array.from($('files').children).indexOf(file);
+    openFiles(event.dataTransfer.files,index);
+  });
+  window.matchMedia('(max-width:860px)').addEventListener('change',() => drawer(false));
+  translate();
+  demo();
+})();
+</script>
+</body>
+</html>

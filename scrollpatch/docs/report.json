@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "coordinates": "zero-based half-open",
+  "width": 800,
+  "heightA": 1900,
+  "heightB": 1972,
+  "aligned": true,
+  "matched": 1822,
+  "inserted": 72,
+  "removed": 0,
+  "changed": 78,
+  "changedPixels": 2331,
+  "rawPixels": 872276,
+  "shifted": 1726,
+  "fallback": false,
+  "flaggedPixels": 59931,
+  "groups": [
+    {
+      "type": "insert",
+      "a0": 96,
+      "a1": 96,
+      "b0": 96,
+      "b1": 168,
+      "x0": 0,
+      "x1": 800,
+      "pixels": 57600
+    },
+    {
+      "type": "change",
+      "a0": 653,
+      "a1": 704,
+      "b0": 725,
+      "b1": 776,
+      "x0": 669,
+      "x1": 742,
+      "pixels": 1690
+    },
+    {
+      "type": "change",
+      "a0": 937,
+      "a1": 964,
+      "b0": 1009,
+      "b1": 1036,
+      "x0": 48,
+      "x1": 98,
+      "pixels": 641
+    }
+  ]
+}
