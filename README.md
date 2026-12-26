@@ -6,6 +6,8 @@
 
 [Download demo HTML](https://github.com/laozidabo/sessiondu/releases/download/v0.1.0/sessiondu-demo.html) · [Download sessiondu.pyz](https://github.com/laozidabo/sessiondu/releases/download/v0.1.0/sessiondu.pyz) · [Release notes](https://github.com/laozidabo/sessiondu/releases/tag/v0.1.0)
 
+**[Analyze a local JSONL file in your browser](browser/sessiondu.html?raw=true)** · Download the HTML, open it offline and drop in one session. No installation required. [Browser guide](browser/README.md)
+
 ![Offline demo showing four compaction records accounting for 78.1% of a Codex session](docs/sessiondu.png)
 
 ## Try it in 30 seconds
