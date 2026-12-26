@@ -36,7 +36,7 @@ The browser exports a **single-file JSON summary**. The CLI's multi-session repo
 
 ## Development
 
-Run these commands from the repository root. Node is needed for development only. The parity tests also use Python 3.10+ from `PATH` or the `PYTHON` environment variable.
+Run these commands from the repository root. Node.js 20+ is needed for development only. When available, the normal Python test suite also runs the browser scanner tests and checks the committed HTML build. The parity tests also use Python 3.10+ from `PATH` or the `PYTHON` environment variable.
 
 ```sh
 node browser/scripts/build.mjs

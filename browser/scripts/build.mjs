@@ -11,7 +11,7 @@ const output = (await read('shell.html'))
   .replace('/* VIEW */', () => view);
 const target = new URL('../sessiondu.html', import.meta.url);
 if (process.argv.includes('--check')) {
-  if (output !== await readFile(target, 'utf8')) throw new Error('Rebuild with node scripts/build.mjs');
+  if (output !== await readFile(target, 'utf8')) throw new Error('Rebuild with node browser/scripts/build.mjs');
 } else {
   await writeFile(target, output);
 }
