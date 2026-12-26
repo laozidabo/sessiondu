@@ -6,7 +6,7 @@
 
 [下载离线演示](https://github.com/laozidabo/sessiondu/releases/download/v0.1.0/sessiondu-demo.html) · [下载单文件工具](https://github.com/laozidabo/sessiondu/releases/download/v0.1.0/sessiondu.pyz) · [v0.1.0 发行说明](https://github.com/laozidabo/sessiondu/releases/tag/v0.1.0)
 
-**[下载浏览器版，直接分析本地日志](browser/sessiondu.html?raw=true)** · 打开下载的 HTML，拖入一份 JSONL 文件即可离线分析，无需安装 Python。[浏览器版使用说明](browser/README.md#中文说明)
+**[下载浏览器版，直接分析本地日志](browser/sessiondu.html)** · 在文件页点 **Download raw file**，打开下载的 HTML，拖入一份 JSONL 文件即可离线分析。[浏览器版使用说明](browser/README.md#中文说明)
 
 ![示例报告中 4 条上下文压缩记录占整个会话的 78.1%](docs/sessiondu.png)
 

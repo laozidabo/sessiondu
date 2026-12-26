@@ -1,8 +1,8 @@
 # sessiondu in the browser
 
-[Download sessiondu.html](./sessiondu.html?raw=true) · [中文说明](#中文说明) · [CLI guide](../README.md) · [Counting rules](../docs/counting.md)
+[Open the sessiondu.html file page](./sessiondu.html) · [中文说明](#中文说明) · [CLI guide](../README.md) · [Counting rules](../docs/counting.md)
 
-Find the largest records in one local Codex or Claude Code session. Save the HTML file, open it in a browser, then drop in an uncompressed JSONL file. If GitHub shows source code, click **Download raw file**. Everything needed for the scan is in that one file. No account, web server or Python installation is required.
+Find the largest records in one local Codex or Claude Code session. On GitHub, click **Download raw file** at the top right of the file. Open the saved HTML in a browser, then drop in an uncompressed JSONL file. Everything needed for the scan is in that one file. No account, web server or Python installation is required.
 
 ![A 513-line sample where eight compaction snapshots take up 56% of the file](docs/overview.png)
 
@@ -25,7 +25,7 @@ The browser exports a **single-file JSON summary**. The CLI's multi-session repo
 
 ## 中文说明
 
-下载 [sessiondu.html](./sessiondu.html?raw=true) 后，在本机浏览器中打开。若 GitHub 显示的是源码，点击 **Download raw file**。无需安装 Python 或启动服务器。右上角可切换语言。
+进入 [sessiondu.html](./sessiondu.html) 的文件页，点右上角 **Download raw file**，再用本机浏览器打开下载的文件。无需安装 Python 或启动服务器。右上角可切换语言。
 
 1. 先看演示数据。513 行里只有 8 条压缩快照，却占了 56% 的空间。其中 4.44 MiB 来自内嵌图片。图片已经计入快照大小，不能重复相加。
 2. 点「去哪里找日志」查看常用目录，拖入一份未压缩的 JSONL 文件。程序按每次 512 KiB 读取，在本机分析，不上传或改写原文件。
