@@ -4,11 +4,15 @@
 
 [English](README.md) · [统计规则](docs/counting.md) · [内存测试](docs/benchmark.md)
 
+[下载离线演示](https://github.com/laozidabo/sessiondu/releases/download/v0.1.0/sessiondu-demo.html) · [下载单文件工具](https://github.com/laozidabo/sessiondu/releases/download/v0.1.0/sessiondu.pyz) · [v0.1.0 发行说明](https://github.com/laozidabo/sessiondu/releases/tag/v0.1.0)
+
 ![示例报告中 4 条上下文压缩记录占整个会话的 78.1%](docs/sessiondu.png)
 
 ## 先看一个例子
 
-需要 Python 3.10 或更新版本。直接从源码运行，无须安装第三方库或配置 API 密钥。Windows 可以把下方的 `python3` 换成 `py -3`。
+只想看看结果？下载上面的离线演示，用浏览器打开即可。要在本机分析日志，下载 `sessiondu.pyz`，用 Python 3.10 或更新版本执行 `python3 sessiondu.pyz --demo`。Windows 可以把 `python3` 换成 `py -3`。
+
+也可以直接从源码运行，无须安装第三方库或配置 API 密钥。下文使用源码版命令。使用单文件版时，把 `-m sessiondu` 换成 `sessiondu.pyz`。
 
 ```sh
 git clone https://github.com/laozidabo/sessiondu.git

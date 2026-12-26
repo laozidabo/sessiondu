@@ -4,11 +4,15 @@
 
 [简体中文](README.zh-CN.md) · [How counting works](docs/counting.md) · [Memory benchmark](docs/benchmark.md)
 
+[Download demo HTML](https://github.com/laozidabo/sessiondu/releases/download/v0.1.0/sessiondu-demo.html) · [Download sessiondu.pyz](https://github.com/laozidabo/sessiondu/releases/download/v0.1.0/sessiondu.pyz) · [Release notes](https://github.com/laozidabo/sessiondu/releases/tag/v0.1.0)
+
 ![Offline demo showing four compaction records accounting for 78.1% of a Codex session](docs/sessiondu.png)
 
 ## Try it in 30 seconds
 
-Use Python 3.10 or newer. No package installation, network access at runtime or API key is required.
+Open the demo HTML above in any modern browser. To try the CLI, download `sessiondu.pyz` and run `python3 sessiondu.pyz --demo` with Python 3.10 or newer. Substitute `sessiondu.pyz` for `-m sessiondu` in the examples below.
+
+Prefer source? Run these commands. No package installation, network access at runtime or API key is required.
 
 ```sh
 git clone https://github.com/laozidabo/sessiondu.git
