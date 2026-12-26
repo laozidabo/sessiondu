@@ -1,0 +1,1008 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sessiondu</title>
+<style>:root {
+  color-scheme: light;
+  --paper: #f6f7f3;
+  --ink: #152724;
+  --muted: #5e6d69;
+  --line: #dfe4dd;
+  --accent: #bafa74;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--paper);
+}
+* {box-sizing:border-box}
+body,h1,h2,h3,p {margin:0}
+body {font-size:14px}
+[hidden] {display:none!important}
+button {background:white;border:1px solid #d7ded7;border-radius:10px;cursor:pointer;color:inherit;font:inherit;font-weight:560;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 17px;height:42px;white-space:nowrap;transition:background .15s}
+button:hover {background:#eef1ec}
+button:disabled {opacity:.5;cursor:default}
+:focus-visible {outline:3px solid #419ca4;outline-offset:3px}
+.primary {background:var(--ink);border-color:var(--ink);color:white}
+.primary:hover {background:#34504c}
+.plain {background:transparent;border:none;padding:0 10px}
+.small,.x {height:32px;font-size:13px;padding:0 11px;border-radius:8px}
+.x {width:32px;padding:0}
+.ic {display:inline-block;width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.wrap {width:min(1112px,92%);margin:0 auto}
+header {border-bottom:1px solid var(--line);background:#fcfdfb}
+.nav,.intro,.between,.heading,.actions,.brand,.privacy,.foot,.metric,#loading,.axis {display:flex;align-items:center}
+.nav,.intro,.between,.foot,.axis {justify-content:space-between}
+.nav {height:76px}
+.brand {font-size:22px;letter-spacing:-.9px;font-weight:700;gap:11px}
+.actions {gap:10px}
+.privacy {color:#42655a;font-weight:500;font-size:13px;gap:6px;padding-right:21px;border-right:1px solid var(--line);margin-right:2px}
+.privacy .ic {width:16px;height:16px}
+.intro {padding:38px 0 26px;gap:18px}
+.heading {gap:13px}
+h1 {font-size:32px;letter-spacing:-1.1px;line-height:1.15}
+h2 {font-size:18px;letter-spacing:-.45px;font-weight:630}
+#badge {background:#e5e9df;border:1px solid #d9ded1;border-radius:20px;padding:5px 10px;font-size:12px;color:#4c5a47;font-weight:600}
+#badge.live {background:#e2f2e9;border-color:#cce7d8;color:#255740}
+p {line-height:1.55;color:var(--muted)}
+#subtitle {margin-top:8px}
+.grid {display:grid;grid-template-columns:1.57fr 1fr;gap:20px}
+.panel {border-radius:20px;background:#fff;border:1px solid var(--line);overflow:hidden}
+.chart {padding:24px 28px 23px;display:flex;flex-direction:column;background:#122c29;color:#f7fff9;border-color:#122c29;min-width:0}
+.chart h2 {font-size:15px;font-weight:500;color:#cee0da;letter-spacing:0}
+.switch {display:inline-flex;background:#eff2ed;padding:3px;border-radius:9px;gap:1px}
+.switch button {font-size:12px;font-weight:550;padding:0 11px;border:none;height:26px;color:var(--muted);background:transparent;border-radius:6px}
+.switch button:hover {color:var(--ink)}
+.switch [aria-pressed=true] {background:white;color:var(--ink);box-shadow:0 1px 4px #122c2912}
+.chart .switch {background:#213e3b}
+.chart .switch button {color:#c3d8d0}
+.chart .switch button:hover {color:white}
+.chart .switch [aria-pressed=true] {background:#42615d;color:white}
+.metric {align-items:baseline;gap:9px;margin:8px 0 20px}
+#total {font-size:52px;letter-spacing:-2px;font-weight:550;line-height:1}
+#unit {font-size:22px;letter-spacing:-.5px;font-weight:500}
+#lines {font-size:14px;color:#bfd5ce;margin-left:6px}
+#lines::before {content:"·";margin-right:12px}
+#plot {position:relative;min-height:147px;flex:1;display:flex;border-bottom:1px solid #49645e;background:repeating-linear-gradient(to bottom,#94b6ac2b 0 1px,transparent 1px 25%)}
+#bars {display:flex;align-items:stretch;gap:clamp(1px,.19vw,3px);width:100%;position:absolute;inset:0}
+#bars button {flex:1;max-width:42px;min-width:0;position:relative;padding:0;border:0;border-radius:2px;height:100%;background:none;align-items:flex-end}
+#bars button::before {content:"";background:var(--color);width:100%;height:var(--height);min-height:3px;border-radius:2px 2px 0 0}
+#bars button:hover,#bars button:focus {background:#ffffff20}
+#bars button:focus-visible {outline:1px solid #fff;outline-offset:1px}
+#tip {position:absolute;padding:7px 10px;background:#f6f9f4;color:var(--ink);pointer-events:none;bottom:80%;white-space:nowrap;box-shadow:0 3px 14px #122c2933;border-radius:7px;font:12px var(--mono);z-index:2}
+.axis {margin-top:13px;color:#bad0c9;font:12px var(--mono);gap:6px}
+#span {color:#abc5bc;font:12px Arial,sans-serif;text-align:center}
+.breakdown {padding:28px 26px 22px;display:flex;flex-direction:column}
+.strip {display:flex;gap:3px;height:16px;border-radius:5px;overflow:hidden;margin:23px 0 16px;background:#eff2ee}
+.strip div {min-width:2px}
+#legend {flex:1}
+.legend {display:grid;grid-template-columns:1fr minmax(73px,auto) 56px;gap:14px;padding:8px 0;align-items:center}
+.legend strong {font-weight:550;text-align:right}
+.legend .pct {font-size:13px;color:var(--muted);text-align:right}
+.label,.images .between>span {display:inline-flex;align-items:center;gap:9px}
+.dot {width:10px;height:10px;border-radius:3px;display:inline-block;flex-shrink:0}
+.images {padding-top:16px;margin-top:14px;border-top:1px solid var(--line)}
+.images .ic {width:17px;height:17px}
+.images p {margin-top:7px;font-size:12.5px}
+.images strong {font-weight:600}
+.records {margin-top:20px}
+.tabletop {padding:21px 26px 17px}
+table {width:100%;border-collapse:collapse;text-align:left}
+th,td {padding:13px 16px;white-space:nowrap;border-top:1px solid #e8ece6;line-height:1.45}
+th {font-weight:500;background:#f9faf7;color:var(--muted);font-size:12px}
+td {font-size:13.5px}
+td:first-child,td.offset {color:#51635e;font:13px var(--mono)}
+td:first-child,th:first-child {padding-left:26px}
+td:last-child,th:last-child {padding-right:26px}
+td:nth-child(3) {font-weight:600}
+td:nth-child(4) {color:#52655f;font-size:13px}
+.num {text-align:right}
+.ratio {width:25%;padding-left:34px}
+.track {display:inline-block;width:calc(100% - 62px);height:7px;background:#eef2ec;border-radius:4px;vertical-align:middle;margin:0 12px 2px 0;overflow:hidden}
+.track b {height:100%;display:block;border-radius:4px}
+tbody tr:hover {background:#f9faf7}
+.foot {align-items:flex-start;gap:15px;font-size:12px;margin:18px 0 38px;color:var(--muted);line-height:1.55}
+.foot span:last-child {white-space:nowrap}
+#none {text-align:center;padding:35px;color:var(--muted)}
+dialog {margin:auto;color:var(--ink);border:none;box-shadow:0 20px 70px #0b201f40;border-radius:18px;padding:26px;max-width:min(560px,94vw)}
+dialog::backdrop {background:#0b201f66}
+dialog p {margin:14px 0}
+dialog h3 {font-size:14px;margin:18px 0 8px}
+code {display:block;padding:8px;background:#f3f6f1;border-radius:6px;line-height:1.5;overflow-wrap:anywhere}
+textarea {width:100%;height:min(43vh,350px);padding:15px;font:12px/1.6 var(--mono);border:1px solid var(--line);border-radius:10px;background:#f8faf6;resize:vertical;margin-bottom:16px}
+#report .actions {justify-content:flex-end;flex-wrap:wrap}
+#copied:not(:empty) {margin-top:14px;color:#315c46}
+#loading,#status {padding:14px 18px;background:#e3edde;border-radius:12px;margin-bottom:18px;gap:12px}
+#status {background:#fff1dc}
+progress {flex:1;accent-color:#327653;min-width:30px}
+#drop {position:fixed;inset:12px;z-index:20;pointer-events:none;background:#102e2af5;color:var(--accent);border:2px dashed currentColor;border-radius:22px;display:flex;gap:22px;flex-direction:column;justify-content:center;align-items:center;font-size:23px}
+#drop svg {width:44px;height:44px}
+@media(max-width:940px){
+ .grid {grid-template-columns:1.25fr 1fr;gap:14px}
+ .chart,.breakdown {padding:22px}
+ .legend {gap:6px}
+ .intro {flex-wrap:wrap}
+ .offset {display:none}
+ td:nth-child(5),th:nth-child(5) {padding-right:22px}
+ .ratio {padding-left:16px}
+}
+@media(max-width:760px){
+ .privacy {display:none}
+ .grid {grid-template-columns:1fr}
+ .intro {padding:25px 0 20px}
+ .intro .actions {flex-wrap:wrap}
+ .nav {height:66px}
+ .brand {font-size:19px;gap:8px}
+ .brand svg {width:31px;height:31px}
+ h1 {font-size:28px}
+ .chart {min-height:300px}
+ .breakdown {padding:21px}
+ .strip {margin:15px 0 10px}
+ .images {margin-top:10px}
+ .tabletop {padding:17px}
+ .records {margin-top:14px}
+ .ratio {display:none}
+ td,th {padding:12px}
+ .foot {flex-direction:column;gap:8px}
+}
+@media(max-width:520px){
+ .wrap {width:93%}
+ .nav .actions {gap:1px}
+ .nav .plain {font-size:12px;gap:5px}
+ .nav .small {padding:0 8px}
+ #guide .ic {display:none}
+ .intro .actions {width:100%;gap:7px}
+ .intro button {flex:auto;padding:0 10px;font-size:13px}
+ #demo {padding:0 3px}
+ .heading {gap:9px}
+ h1 {font-size:25px}
+ h2 {font-size:16px}
+ #subtitle {font-size:13px}
+ .chart {padding:17px;min-height:261px}
+ .metric {gap:6px}
+ #total {font-size:42px}
+ #unit {font-size:18px}
+ #lines {font-size:12px;margin-left:0}
+ #lines::before {margin-right:5px}
+ #plot {min-height:114px}
+ .axis,#span {font-size:10px}
+ .switch button {font-size:11.5px;padding:0 8px}
+ .panel {border-radius:16px}
+ td,th {padding:12px 5px;font-size:12px}
+ td:first-child,th:first-child {padding-left:12px}
+ td:first-child {font-size:11px}
+ td:nth-child(5),th:nth-child(5) {padding-right:12px}
+ .label {gap:5px}
+ .dot {width:8px;height:8px}
+ #report .actions button {padding:0 8px;font-size:12px}
+ dialog {padding:20px}
+}
+@media(max-width:365px){
+ .brand {font-size:17px}
+ td,th {font-size:11px}
+ .nav .plain {font-size:11px}
+ .tabletop {padding:14px 10px}
+ .switch button {padding:0 6px}
+ .chart {padding:14px}
+}
+
+#finding {display:flex;gap:12px;align-items:baseline;background:#e5eee5;border-radius:13px;font-size:13.5px;line-height:1.55;padding:15px 21px;margin-top:20px;color:#193d36}
+#finding .ic {align-self:flex-start;margin-top:1px}
+#headline {margin-right:7px}
+#detail {color:#405e55}
+@media(max-width:760px){
+ #finding {margin-top:14px;padding:14px;font-size:13px;gap:9px}
+ #headline {display:block;margin-bottom:4px}
+}
+@media(max-width:420px){
+ .metric {flex-wrap:wrap;gap:5px}
+ .axis {flex-wrap:wrap}
+ #tip {white-space:normal;max-width:100%;line-height:1.4}
+ td,th {white-space:normal;overflow-wrap:anywhere}
+ .label span {min-width:0}
+}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+  <symbol id="up" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+  <symbol id="folder" viewBox="0 0 24 24"><path d="M3 18V6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm0-7h18"/></symbol>
+  <symbol id="photo" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 17 5-5 4 4 4-6 5 7"/><circle cx="9" cy="9" r="1"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></symbol>
+</svg>
+<header><div class="wrap nav">
+  <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+    <rect width="36" height="36" rx="10" fill="#132d2a"/>
+    <path d="M8 25v-7m6 7V11m7 14V15m6 10V8" stroke="#bafa74" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M21 25V15" stroke="#ffab74" stroke-width="3.5" stroke-linecap="round"/></svg>sessiondu</div>
+  <div class="actions">
+    <span class="privacy"><svg class="ic"><use href="#lock"/></svg><span data-t="private"></span></span>
+    <button class="plain" id="guide"><svg class="ic"><use href="#folder"/></svg><span data-t="find"></span></button>
+    <button id="language" class="small">中文</button>
+  </div>
+</div></header>
+<main class="wrap">
+  <div class="intro">
+    <div><div class="heading"><h1 data-t="title"></h1><span id="badge"></span></div>
+    <p id="subtitle"></p></div>
+    <div class="actions">
+      <button id="demo" class="plain" data-t="reset" hidden></button>
+      <button id="export" disabled><svg class="ic"><use href="#down"/></svg><span data-t="export"></span></button>
+      <button class="primary" id="open"><svg class="ic"><use href="#up"/></svg><span data-t="open"></span></button>
+      <input hidden type="file" id="file" accept=".jsonl,.ndjson,.log,.txt,application/x-ndjson">
+    </div>
+  </div>
+  <div id="status" hidden role="status"></div>
+  <div id="loading" hidden>
+    <span data-t="scan"></span><progress id="progress" max="1"></progress><span id="amount"></span>
+    <button id="cancel" class="small" data-t="cancel"></button>
+  </div>
+  <div id="overview">
+    <div class="grid">
+      <section class="panel chart">
+        <div class="between">
+          <h2 data-t="fileSize"></h2>
+          <div class="switch"><button id="linear" data-t="linear" aria-pressed="true"></button><button id="log" data-t="log" aria-pressed="false"></button></div>
+        </div>
+        <div class="metric"><strong id="total">—</strong><span id="unit"></span><span id="lines"></span></div>
+        <div id="plot"><div id="bars"></div><div id="tip" hidden></div></div>
+        <div class="axis"><span id="start"></span><span id="span"></span><span id="end"></span></div>
+      </section>
+      <section class="panel breakdown">
+        <h2 data-t="storage"></h2>
+        <div class="strip" id="strip"></div>
+        <div id="legend"></div>
+        <div class="images"><div class="between"><span><svg class="ic"><use href="#photo"/></svg><span data-t="inline"></span></span><strong id="ibytes"></strong></div>
+          <p id="inote"></p></div>
+      </section>
+    </div>
+    <aside id="finding" hidden>
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M5 14l5-5 4 4 6-8m-5 0h5v5"/></svg>
+      <div><strong id="headline"></strong><span id="detail"></span></div>
+    </aside>
+    <section class="panel records">
+      <div class="between tabletop"><h2 data-t="largest"></h2><div class="switch">
+        <button id="sizeSort" aria-pressed="true" data-t="sizeSort"></button><button id="lineSort" aria-pressed="false" data-t="lineSort"></button>
+      </div></div>
+      <table>
+        <thead><tr><th data-t="line"></th><th data-t="kind"></th><th class="num" data-t="size"></th><th class="ratio" data-t="share"></th><th class="num" data-t="img"></th><th class="num offset" data-t="offset"></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div id="none" hidden data-t="empty"></div>
+    </section>
+    <div class="foot"><span id="notes"></span><span data-t="readonly"></span></div>
+  </div>
+  <noscript>Enable JavaScript to inspect a local file.</noscript>
+</main>
+<dialog id="help" aria-labelledby="helpTitle">
+  <div class="between"><h2 id="helpTitle" data-t="find"></h2><button class="x" data-close><svg class="ic"><use href="#close"/></svg></button></div>
+  <p data-t="where"></p>
+  <h3>Codex</h3><code>~/.codex/sessions/</code><code>~/.codex/archived_sessions/</code>
+  <h3>Claude Code</h3><code>~/.claude/projects/</code>
+  <p data-t="platform"></p>
+  <h3 data-t="method"></h3><p data-t="meaning"></p>
+</dialog>
+<dialog id="report" aria-labelledby="reportTitle">
+  <div class="between"><h2 id="reportTitle" data-t="export"></h2><button class="x" data-close><svg class="ic"><use href="#close"/></svg></button></div>
+  <p data-t="safety"></p>
+  <textarea readonly id="preview" aria-label="Markdown"></textarea>
+  <div class="actions">
+    <button id="json">JSON ↓</button><button id="md">Markdown ↓</button>
+    <button id="copyButton" class="primary"><svg class="ic"><use href="#copy"/></svg><span data-t="copy"></span></button>
+  </div><div id="copied" aria-live="polite"></div>
+</dialog>
+<div id="drop" hidden><svg class="ic"><use href="#up"/></svg><span data-t="drop"></span></div>
+<script id="engine">// Browser counterpart to sessiondu/scan.py. Use raw byte lengths for accounting
+// and only retain short, decoded prefixes to recognize keys and event markers.
+const outputs = new Set(['function_call_output','custom_tool_call_output','tool_result',
+  'tool_search_output','exec_command_end','mcp_tool_call_end','web_search_end']);
+const calls = new Set(['function_call','custom_tool_call','tool_use','server_tool_use',
+  'tool_search_call','web_search_call','exec_command_begin','mcp_tool_call_begin']);
+const messages = new Set(['message','user_message','agent_message','reasoning','agent_reasoning']);
+const metadata = new Set(['session_meta','turn_context','token_count','file-history-snapshot',
+  'queue-operation','system','last-prompt','ai-title']);
+
+function category(r) {
+  if (r.kind === 'system' && r.subtype === 'compact_boundary') return 'compacted';
+  if (r.kind === 'user' || r.kind === 'assistant') {
+    return r.output ? 'tool_output' : r.call ? 'tool_call' : 'message';
+  }
+  const kind = ['response_item','event_msg'].includes(r.kind) ? r.payload : r.kind;
+  if (['compacted','context_compacted','summary'].includes(kind)) return 'compacted';
+  if (outputs.has(kind)) return 'tool_output';
+  if (calls.has(kind)) return 'tool_call';
+  if (messages.has(kind)) return 'message';
+  if (metadata.has(kind)) return 'metadata';
+  if (kind === 'progress' || r.kind === 'event_msg') return 'progress';
+  return 'other';
+}
+
+const literal = /^(?:true|false|null|-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[Ee][+-]?[0-9]+)?)$/;
+const latin = new TextDecoder('latin1');
+const invalid = {group:'invalid', images:0, imageBytes:0};
+
+function requireState(ok) {
+  if (!ok) throw new SyntaxError();
+}
+
+function inspectLine() {
+  const utf8 = new TextDecoder('utf-8', {fatal:true});
+  const stack = [{kind:'root', state:'value'}];
+  const r = {kind:'', subtype:'', payload:'', output:false, call:false, images:0, imageBytes:0};
+  const stringEnd = /["\\\x00-\x1f]/g;
+  const bareEnd = /[[\]{}:," \t\r\n]/g;
+  let frame = stack[0];
+  let broken = false, quoted = false, escape = '', prefix = '', size = 0, bare = '';
+
+  function image(n) {
+    if (n) { r.imageBytes += n; r.images++; }
+  }
+
+  function stringField() {
+    const name = frame.name, key = frame.key, text = prefix;
+    if (key === 'type') {
+      if (stack.length === 2) r.kind = text;
+      else if (stack.length === 3 && name === 'payload') r.payload = text;
+      else if (stack.length === 5 && stack[2].name === 'message' &&
+        stack[3].name === 'content' && stack[3].kind === 'array') {
+        r.output ||= outputs.has(text);
+        r.call ||= calls.has(text);
+      } else if (name === 'source') frame.base64 = text === 'base64';
+    } else if (key === 'subtype' && stack.length === 2) r.subtype = text;
+    else if (key === 'image_url' || key === 'url' && name === 'image_url') {
+      if (text.toLowerCase().startsWith('data:image/')) image(size);
+    } else if (name === 'source' && key === 'media_type') {
+      frame.image = text.toLowerCase().startsWith('image/');
+    } else if (name === 'source' && key === 'data') frame.data = size;
+  }
+
+  function value() {
+    requireState(frame.state === 'value' || frame.state === 'firstValue');
+    frame.state = 'after';
+  }
+
+  function stringToken() {
+    if (frame.state === 'firstKey' || frame.state === 'key') {
+      frame.key = prefix;
+      frame.state = 'colon';
+    } else {
+      value();
+      if (frame.kind === 'object') stringField();
+    }
+  }
+
+  function punctuation(c) {
+    if (c === '{' || c === '[') {
+      value();
+      requireState(stack.length <= 128);
+      const object = c === '{';
+      frame = {kind:object ? 'object' : 'array', name:frame.key,
+        state:object ? 'firstKey' : 'firstValue', key:null};
+      stack.push(frame);
+    } else if (c === '}' || c === ']') {
+      requireState(frame.kind === (c === '}' ? 'object' : 'array'));
+      requireState(['after','firstKey','firstValue'].includes(frame.state));
+      if (frame.base64 && frame.image) image(frame.data);
+      stack.pop();
+      frame = stack[stack.length-1];
+    } else if (c === ',') {
+      requireState(frame.kind !== 'root' && frame.state === 'after');
+      frame.state = frame.kind === 'object' ? 'key' : 'value';
+    } else {
+      requireState(c === ':' && frame.state === 'colon');
+      frame.state = 'value';
+    }
+  }
+
+  function finishBare() {
+    requireState(literal.test(bare));
+    value();
+    bare = '';
+  }
+
+  function read(text) {
+    let i = 0;
+    while (i < text.length) {
+      if (quoted) {
+        if (escape) {
+          escape += text[i++];
+          size++;
+          if (escape[1] === 'u' && escape.length < 6) continue;
+          const decoded = JSON.parse('"' + escape + '"');
+          if (prefix.length < 64) prefix += decoded;
+          escape = '';
+          continue;
+        }
+        stringEnd.lastIndex = i;
+        const hit = stringEnd.exec(text);
+        const end = hit ? hit.index : text.length;
+        if (prefix.length < 64) prefix += text.slice(i, Math.min(end, i + 64 - prefix.length));
+        size += end - i;
+        if (!hit) return;
+        i = end + 1;
+        if (hit[0] === '"') {
+          stringToken();
+          quoted = false;
+        } else {
+          requireState(hit[0] === '\\');
+          escape = '\\';
+          size++;
+        }
+        continue;
+      }
+      const c = text[i];
+      if (!' \r\n\t{}[],:"'.includes(c)) {
+        bareEnd.lastIndex = i;
+        const end = bareEnd.exec(text)?.index ?? text.length;
+        requireState(bare.length + end - i <= 4096);
+        bare += text.slice(i, end);
+        i = end;
+        continue;
+      }
+      if (bare) finishBare();
+      i++;
+      if (' \r\n\t'.includes(c)) continue;
+      if (c === '"') {
+        prefix = '';
+        size = 0;
+        quoted = true;
+      } else punctuation(c);
+    }
+  }
+
+  return {
+    feed(buf) {
+      if (broken) return;
+      try {
+        // Validate through an independent streaming UTF-8 decoder. The single
+        // byte view keeps raw sizes exact even through multibyte characters.
+        for (let i = 0; i < buf.length; i += 65536) {
+          const part = buf.subarray(i, i + 65536);
+          utf8.decode(part, {stream:true});
+          read(latin.decode(part));
+        }
+      } catch (e) {
+        if (!(e instanceof SyntaxError || e instanceof TypeError)) throw e;
+        broken = true;
+      }
+    },
+    result() {
+      if (broken || quoted || stack.length !== 1) return invalid;
+      try {
+        utf8.decode();
+        if (bare) finishBare();
+      } catch (e) {
+        if (e instanceof SyntaxError || e instanceof TypeError) return invalid;
+        throw e;
+      }
+      if (frame.state !== 'after') return invalid;
+      return {group:category(r), images:r.images, imageBytes:r.imageBytes};
+    }
+  };
+}
+
+
+
+const TOP = 10;
+
+// Merge adjacent ranges as the record count doubles. Each bar retains the
+// exact peak and its location even if every other line in that range is tiny.
+function addPeak(r, row) {
+  if (r.peaks.length === 128 && row.line > 128 * r.span) {
+    const next = [];
+    for (let i = 0; i < 128; i += 2) {
+      const a = r.peaks[i], b = r.peaks[i + 1];
+      next.push(a.bytes >= b.bytes ? a : b);
+    }
+    r.peaks = next;
+    r.span *= 2;
+  }
+  const idx = Math.floor((row.line - 1) / r.span);
+  if (!r.peaks[idx] || row.bytes > r.peaks[idx].bytes) {
+    r.peaks[idx] = {line: row.line, bytes: row.bytes, group: row.group};
+  }
+}
+
+function createScanner() {
+  const groups = Object.fromEntries(['compacted','tool_call','tool_output','message','progress','metadata','other','invalid']
+    .map(k => [k, {lines: 0, bytes: 0, imageBytes: 0}]));
+  const r = {bytes: 0, lines: 0, images: 0, imageBytes: 0, invalid: 0,
+    groups, top: [], span: 1, peaks: []};
+  let size = 0, line = inspectLine(), done = false;
+
+  function close(terminated) {
+    const bytes = size + Number(terminated);
+    const info = line.result();
+    if (info.group === 'invalid') r.invalid++;
+    const row = {line: ++r.lines, offset: r.bytes, bytes, ...info};
+    const group = groups[row.group];
+    group.lines++;
+    group.bytes += bytes;
+    group.imageBytes += row.imageBytes;
+    r.bytes += bytes;
+    r.images += row.images;
+    r.imageBytes += row.imageBytes;
+    if (r.top.length < TOP || bytes > r.top[TOP - 1].bytes) {
+      r.top.push(row);
+      r.top.sort((a,b) => b.bytes - a.bytes || a.line - b.line);
+      if (r.top.length > TOP) r.top.pop();
+    }
+    addPeak(r, row);
+    size = 0;
+    line = inspectLine();
+  }
+
+  return {
+    push(chunk) {
+      if (done) throw new Error('Scanner is closed');
+      if (!(chunk instanceof Uint8Array)) throw new TypeError('Expected Uint8Array');
+      let from = 0;
+      while (from < chunk.length) {
+        const lf = chunk.indexOf(10, from);
+        const end = lf === -1 ? chunk.length : lf;
+        const part = chunk.subarray(from, end);
+        size += part.length;
+        line.feed(part);
+        if (lf === -1) break;
+        close(true);
+        from = end + 1;
+      }
+    },
+    finish() {
+      if (!done && size) close(false);
+      done = true;
+      return r;
+    }
+  };
+}
+
+function markdown(r) {
+  const pct = n => (100 * n / (r.bytes || 1)).toFixed(1) + '%';
+  return [
+    '## sessiondu · Browser disk profile', '',
+    `- ${r.bytes} bytes across ${r.lines} physical lines (including line endings)`,
+    `- ${r.images} inline image occurrences · ${r.imageBytes} encoded bytes (${pct(r.imageBytes)} of file, included in the rows below)`,
+    `- ${r.invalid} invalid lines`, '',
+    '| Category | Lines | Bytes | Share | Image bytes |', '|---|---:|---:|---:|---:|',
+    ...Object.entries(r.groups).filter(([,g]) => g.lines).sort((a,b) => b[1].bytes - a[1].bytes)
+      .map(([k,g]) => `| ${k} | ${g.lines} | ${g.bytes} | ${pct(g.bytes)} | ${g.imageBytes} |`), '',
+    '### Largest lines', '',
+    '| Line | Offset (0-based) | Category | Bytes | Image bytes |', '|---:|---:|---|---:|---:|',
+    ...r.top.map(t => `| ${t.line} | ${t.offset} | ${t.group} | ${t.bytes} | ${t.imageBytes} |`), '',
+    'Categories and image payloads are inferred from field names. Image bytes include data URI headers and repeated occurrences. No transcript or path included.', ''
+  ].join('\n');
+}
+
+// Generated on demand. These are sizing fixtures, not a resumable session.
+function demoBytes() {
+  const lines = [];
+  const requests = [];
+  const screenshotsKiB = [172, 86, 186, 74, 131, 103, 58, 134];
+  const largeRunsKiB = new Map([[17, 508], [43, 826], [61, 301]]);
+  const start = Date.UTC(2026, 0, 12, 9);
+  function record(type, payload) {
+    const timestamp = new Date(start + lines.length * 4300).toISOString();
+    lines.push(JSON.stringify({ timestamp, type, payload }) + '\n');
+  }
+
+  // A small repeatable sequence keeps the example stable across reloads.
+  let seed = 23;
+  function vary(limit) {
+    seed = (seed * 16807) % 2147483647;
+    return seed % limit;
+  }
+
+  record('session_meta', { id: 'demo', originator: 'synthetic', cwd: '/demo' });
+  for (let turn = 1; turn <= 72; turn++) {
+    const turn_id = `demo-${turn}`;
+    const call_id = `run-${turn}`;
+    record('turn_context', { turn_id, cwd: '/demo', model: 'demo' });
+    record('event_msg', { type: 'task_started', turn_id });
+
+    const content = [{
+      type: 'input_text',
+      text: `Check layout batch ${turn}.\n` + 'card,360,800,portrait\n'.repeat(80 + vary(680)),
+    }];
+    if (turn % 9 === 1) {
+      // Valid base64 padding-free text, intentionally no real image data.
+      const size = screenshotsKiB[Math.floor(turn / 9)] * 1024;
+      content.push({ type: 'input_image', image_url: 'data:image/png;base64,' + 'A'.repeat(size) });
+    }
+    const request = { type: 'message', role: 'user', content };
+    requests.push(request);
+    record('response_item', request);
+    record('response_item', {
+      type: 'function_call', call_id, name: 'exec_command',
+      arguments: JSON.stringify({ cmd: `layout-test --batch ${turn}` }),
+    });
+    const kib = largeRunsKiB.get(turn) ?? (3 + vary(37));
+    const output = 'PASS  card layout at 360 x 800\n'.repeat(kib * 32);
+    record('response_item', { type: 'function_call_output', call_id, output });
+    const text = `Batch ${turn} passed.\n` + 'No overflow at 360 pixels.\n'.repeat(30 + vary(550));
+    record('response_item', {
+      type: 'message', role: 'assistant', content: [{ type: 'output_text', text }],
+    });
+    record('event_msg', { type: 'agent_message', message: text });
+
+    // Each snapshot retains earlier user messages, including their images.
+    if (turn % 9 === 0) {
+      record('compacted', { message: `Checked ${turn} batches.`, replacement_history: requests });
+    }
+  }
+  return new TextEncoder().encode(lines.join(''));
+}
+
+// This code runs in a dedicated worker, with the same scanner as the CLI.
+// file.slice keeps the read bounded even when a single record is enormous.
+async function scanLocal(file, progress, cancelled) {
+  const s = createScanner();
+  if (!file) {
+    s.push(demoBytes());
+  } else {
+    const step = 512 * 1024;
+    let lastUpdate = 0;
+    for (let i = 0; i < file.size; i += step) {
+      if (cancelled()) return;
+      const bytes = new Uint8Array(await file.slice(i, i + step).arrayBuffer());
+      if (bytes.length !== Math.min(step, file.size - i)) throw new Error('Short read');
+      s.push(bytes);
+      if (performance.now() - lastUpdate > 80) {
+        progress((i + bytes.length) / file.size);
+        lastUpdate = performance.now();
+      }
+    }
+  }
+  return s.finish();
+}
+
+if (typeof document === 'undefined') {
+  self.onmessage = async ({data}) => {
+    try {
+      const result = await scanLocal(data, progress => self.postMessage({progress}), () => false);
+      self.postMessage({result});
+    } catch {
+      self.postMessage({error: true});
+    }
+  };
+}
+</script>
+<script>(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const strings = {
+    en: {
+      private:'Local only', find:'Find session files', title:'Session overview', sample:'Demo data', live:'Local file',
+      intro:'Drop a Codex or Claude Code .jsonl file anywhere to inspect its size.',
+      loaded:'Read-only scan complete. Drop another .jsonl file to replace this result.',
+      reset:'Load demo', export:'Export report', open:'Open file', scan:'Scanning', cancel:'Cancel',
+      fileSize:'Total file size', linear:'Linear', log:'Log', line:'Line', lines:'lines',
+      storage:'Storage breakdown', inline:'Inline images', largest:'Largest records', sizeSort:'By size', lineSort:'By line',
+      kind:'Category', size:'Line size', share:'Share of file', img:'Image bytes', offset:'Byte offset',
+      compacted:'Compaction', message:'Messages', tool_output:'Tool output', tool_call:'Tool calls', progress:'Progress', metadata:'Metadata', other:'Other', invalid:'Invalid JSON',
+      empty:'This file has no records. Open another JSONL file.', close:'Close', readonly:'Read only · No uploads',
+      where:'Select one uncompressed JSONL session. These are common starting folders. Your configuration can change them.',
+      platform:'~ is your home directory. On Windows, start in %USERPROFILE%. On macOS, press ⇧⌘G in the file picker to enter a path. On Linux, Ctrl+H often shows hidden folders.',
+      method:'How to read the report',
+      meaning:'Each line counts once, including its line ending. Categories use known event fields. Image bytes include encoded payloads inside those categories, including repeats. Image data URLs include their headers. Malformed lines count as invalid. Sizes describe disk content, not model tokens. This tool never edits your logs.',
+      safety:'This report includes exact sizes, counts, line numbers and offsets. It omits filenames, prompts and command output. Review these statistics before sharing.',
+      copy:'Copy Markdown', copied:'Copied.', selected:'Text selected. Use your device’s Copy command.', drop:'Drop one JSONL file',
+      one:'Choose one uncompressed .jsonl file at a time.', error:'Could not read this file. Check access and try a local copy.',
+      compressed:'Unpack the log first. Compressed files are not supported.',
+      peak:n => n === 1 ? 'Size per line' : 'Peak per ' + n + ' lines',
+      overlap:(n,p) => n + (n === 1 ? ' occurrence' : ' occurrences') + ' · ' + p + ' of file, included above',
+      note:i => 'Line sizes include line endings. Invalid records · ' + i,
+    },
+    zh: {
+      private:'仅本地处理', find:'去哪里找日志', title:'会话概览', sample:'演示数据', live:'本地文件',
+      intro:'把 Codex 或 Claude Code 的 .jsonl 文件拖到这里，查看空间占用。', loaded:'只读扫描完成。可拖入另一份日志替换本次结果。',
+      reset:'查看演示', export:'导出报告', open:'打开文件', scan:'正在扫描', cancel:'取消',
+      fileSize:'文件大小', linear:'线性', log:'对数', line:'行号', lines:'行', storage:'空间分布',
+      inline:'内嵌图片', largest:'占用最大的记录', sizeSort:'按大小', lineSort:'按行号', kind:'类别', size:'整行大小',
+      share:'文件占比', img:'图片大小', offset:'字节偏移', compacted:'压缩快照', message:'消息', tool_output:'工具结果', tool_call:'工具调用', progress:'进度',
+      metadata:'元数据', other:'其他', invalid:'无效 JSON', empty:'文件里没有记录，请换一份 JSONL 文件。', close:'关闭',
+      readonly:'只读分析 · 不上传日志', where:'选择一份未压缩的 JSONL 日志。下方是常用目录，实际位置取决于本机配置。',
+      platform:'~ 代表用户主目录。Windows 从 %USERPROFILE% 开始找。macOS 在文件选择器中按 ⇧⌘G 输入路径。Linux 通常可以按 Ctrl+H 显示隐藏目录。',
+      method:'如何理解这些数字',
+      meaning:'按整行归类，大小含换行符。工具根据常见事件字段识别类别。图片大小统计各类别中编码后的数据，重复引用会逐次计入。图片数据网址的前缀也计入大小。格式错误的行会单独统计。这里统计的是文件字节数，不能据此推算模型用量。工具不会改写日志。',
+      safety:'报告包含精确大小、数量、行号和偏移量，不含文件名、提示词和命令输出。分享前请先检查统计信息。',
+      copy:'复制 Markdown', copied:'已复制。', selected:'已选中文本，请使用系统复制功能。', drop:'松开以分析一份 JSONL 日志',
+      one:'请一次选择一份未压缩的 .jsonl 文件。', error:'无法读取文件，请检查访问权限，或选择本地副本。',
+      compressed:'暂不支持压缩文件，请先解压日志。', peak:n => n === 1 ? '每行大小' : '每 ' + n + ' 行的最大值',
+      overlap:(n,p) => '出现 ' + n + ' 次，约占文件的 ' + p + '，已计入上方各类',
+      note:i => '统计包含换行符。无效记录 ' + i + ' 行。',
+    }
+  };
+  // Light and dark palettes identify the same event classes.
+  const palette = {
+    compacted:['#76bd3c','#bafa74'], tool_output:['#ee945c','#ffab74'], message:['#8b83df','#b9b2fc'],
+    tool_call:['#d5b14c','#ffda83'], progress:['#7891b3','#94bdec'], metadata:['#70acbb','#8bd3e0'], other:['#9baba8','#cedad3'], invalid:['#d25667','#ff8698']
+  };
+  let language = navigator.language.startsWith('zh') ? 'zh' : 'en';
+  let t, result, demo = true, log = false, orderByLine = false, job = null;
+  const fmt = n => n.toLocaleString('en-US');
+  const amount = n => {
+    let power = 0;
+    while (n >= 1024 && power < 5) { n /= 1024; power++; }
+    return [power ? n.toFixed(2) : String(n), ['B','KiB','MiB','GiB','TiB','PiB'][power]];
+  };
+  const bytes = n => amount(n).join(' ');
+  function percent(n) {
+    const p = n * 100 / (result.bytes || 1);
+    return p > 0 && p < 0.05 ? '<0.1%' : p.toFixed(1) + '%';
+  }
+  function put(parent, tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    parent.append(node);
+    return node;
+  }
+  function label(node, group) {
+    const span = put(node, 'span', 'label');
+    put(span, 'i', 'dot').style.background = palette[group][0];
+    put(span, 'span', '', t[group]);
+  }
+  function translate() {
+    t = strings[language];
+    document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
+    $('language').textContent = language === 'zh' ? 'EN' : '中文';
+    document.querySelectorAll('[data-t]').forEach(el => el.textContent = t[el.dataset.t]);
+    document.querySelectorAll('[data-close]').forEach(el => el.setAttribute('aria-label', t.close));
+    if ($('status').dataset.code) $('status').textContent = t[$('status').dataset.code];
+    render();
+  }
+  function switchPair(a, b, second) {
+    $(a).setAttribute('aria-pressed', String(!second));
+    $(b).setAttribute('aria-pressed', String(second));
+  }
+  function drawPeaks() {
+    switchPair('linear', 'log', log);
+    const bars = $('bars'), tip = $('tip');
+    bars.replaceChildren();
+    tip.hidden = true;
+    if (!result) return;
+    const scale = n => log ? Math.log1p(n) : n;
+    const maximum = scale(result.top[0]?.bytes || 1);
+    $('start').textContent = result.lines ? '#1' : '—';
+    $('end').textContent = result.lines > 1 ? '#' + fmt(result.lines) : '';
+    $('span').textContent = result.lines ? t.peak(result.span) : t.empty;
+    result.peaks.forEach((row, index) => {
+      const button = put(bars, 'button');
+      const desc = '#' + fmt(row.line) + ' · ' + t[row.group] + ' · ' + bytes(row.bytes);
+      button.setAttribute('aria-label', desc);
+      button.tabIndex = index === 0 ? 0 : -1;
+      button.style.setProperty('--color', palette[row.group][1]);
+      button.style.setProperty('--height', (100 * scale(row.bytes) / maximum) + '%');
+      const show = () => {
+        tip.textContent = desc;
+        tip.hidden = false;
+        tip.style.left = Math.max(0, Math.min(button.offsetLeft - tip.offsetWidth/2 + button.offsetWidth/2,
+          bars.clientWidth - tip.offsetWidth)) + 'px';
+      };
+      button.onpointerenter = button.onfocus = button.onclick = show;
+      button.onblur = button.onpointerleave = () => tip.hidden = true;
+      button.onkeydown = e => {
+        if (e.key === 'Escape') { tip.hidden = true; return; }
+        if (!['ArrowLeft','ArrowRight'].includes(e.key)) return;
+        const next = e.key === 'ArrowLeft' ? button.previousElementSibling : button.nextElementSibling;
+        if (next) {
+          e.preventDefault();
+          button.tabIndex = -1;
+          next.tabIndex = 0;
+          next.focus();
+        }
+      };
+    });
+  }
+  function drawRows() {
+    switchPair('sizeSort', 'lineSort', orderByLine);
+    $('rows').replaceChildren();
+    if (!result) return;
+    const rows = [...result.top];
+    if (orderByLine) rows.sort((a,b) => a.line - b.line);
+    $('none').hidden = !!rows.length;
+    for (const row of rows) {
+      const tr = put($('rows'), 'tr');
+      put(tr, 'td', '', '#' + fmt(row.line));
+      label(put(tr, 'td'), row.group);
+      put(tr, 'td', 'num', bytes(row.bytes)).title = fmt(row.bytes) + ' B';
+      const share = put(tr, 'td', 'ratio');
+      const bar = put(put(share, 'span', 'track'), 'b');
+      bar.style.width = Math.max(.6, row.bytes / result.bytes * 100) + '%';
+      bar.style.background = palette[row.group][0];
+      share.append(percent(row.bytes));
+      put(tr, 'td', 'num', row.imageBytes ? bytes(row.imageBytes) : '—');
+      put(tr, 'td', 'num offset', fmt(row.offset));
+    }
+  }
+  // Keep the takeaway tied to measured fields. Size alone cannot prove a
+  // crash, duplication, or how many bytes it would be safe to remove.
+  function finding(r) {
+    $('finding').hidden = !r.lines;
+    if (!r.lines) return;
+    const zh = language === 'zh';
+    const [kind,g] = Object.entries(r.groups).sort((a,b) => b[1].bytes - a[1].bytes)[0];
+    const peak = r.top[0];
+    const pct = percent(g.bytes);
+    const count = fmt(g.lines);
+    const head = zh ? t[kind] + '占文件的 ' + pct + '（' + count + ' 行）。'
+      : t[kind] + ' · ' + pct + ' of the file in ' + count + (g.lines === 1 ? ' line.' : ' lines.');
+    let note;
+    if (kind === 'invalid') {
+      note = zh ? '请检查是否选中了未压缩的 UTF-8 日志，每行应为一条 JSON。'
+        : 'Check that the file is uncompressed UTF-8 with one JSON value per line.';
+    } else if (kind === 'compacted' && g.imageBytes) {
+      note = zh ? '快照中含有 ' + bytes(g.imageBytes) + ' 的内嵌图片。下次可尝试裁剪截图后再发送。'
+        : 'Snapshots contain ' + bytes(g.imageBytes) + ' of embedded images. Try cropping screenshots before your next session.';
+    } else if (kind === 'tool_output') {
+      note = zh ? '下次可以限制命令的输出行数，或只返回需要的字段。'
+        : 'Limit large command results to the lines or fields you need.';
+    } else if (kind === 'compacted') {
+      note = zh ? '快照可能包含之前的消息。报告问题时可附上快照总大小和最大行号。'
+        : 'Snapshots can include earlier messages. Include their size and peak line number in a bug report.';
+    } else {
+      note = zh ? '最大的一条记录是第 ' + fmt(peak.line) + ' 行，大小为 ' + bytes(peak.bytes) + '。'
+        : 'The largest record is line ' + fmt(peak.line) + ' at ' + bytes(peak.bytes) + '.';
+    }
+    $('headline').textContent = head;
+    $('detail').textContent = note;
+  }
+  function render() {
+    $('badge').textContent = demo ? t.sample : t.live;
+    $('badge').classList.toggle('live', !demo);
+    $('subtitle').textContent = demo ? t.intro : t.loaded;
+    $('demo').hidden = demo;
+    if (!result) return;
+    const r = result;
+    [$('total').textContent, $('unit').textContent] = amount(r.bytes);
+    $('total').title = fmt(r.bytes) + ' B';
+    $('lines').textContent = fmt(r.lines) + ' ' + (r.lines === 1 && language === 'en' ? 'line' : t.lines);
+    $('legend').replaceChildren();
+    $('strip').replaceChildren();
+    for (const [key,g] of Object.entries(r.groups).sort((a,b) => b[1].bytes - a[1].bytes)) {
+      if (!g.lines) continue;
+      const segment = put($('strip'), 'div');
+      segment.style.background = palette[key][0];
+      segment.style.flex = String(g.bytes);
+      segment.title = t[key] + ' · ' + percent(g.bytes);
+      const entry = put($('legend'), 'div', 'legend');
+      label(entry, key);
+      entry.title = fmt(g.lines) + ' ' + t.lines + ' · ' + fmt(g.bytes) + ' B';
+      put(entry, 'strong', '', bytes(g.bytes));
+      put(entry, 'span', 'pct', percent(g.bytes));
+    }
+    $('ibytes').textContent = bytes(r.imageBytes);
+    $('inote').textContent = t.overlap(fmt(r.images), percent(r.imageBytes));
+    $('notes').textContent = t.note(fmt(r.invalid));
+    finding(r);
+    drawPeaks();
+    drawRows();
+  }
+
+  function status(code) {
+    $('status').dataset.code = code;
+    $('status').textContent = t[code] || '';
+    $('status').hidden = !code;
+  }
+  function stop() {
+    if (job?.worker) job.worker.terminate();
+    if (job?.url) URL.revokeObjectURL(job.url);
+    job = null;
+    $('progress').value = 0;
+    $('amount').textContent = '';
+    $('loading').hidden = true;
+    $('export').disabled = !result;
+    $('open').disabled = false;
+    $('demo').disabled = false;
+  }
+  function scan(file) {
+    stop();
+    status('');
+    $('loading').hidden = !file;
+    $('open').disabled = $('export').disabled = $('demo').disabled = true;
+    const active = job = {};
+    const progress = n => {
+      if (job !== active) return;
+      $('progress').value = n;
+      $('amount').textContent = Math.floor(n * 100) + '%';
+    };
+    const finish = data => {
+      if (job !== active) return;
+      if (data) {
+        result = data;
+        demo = !file;
+        $('preview').value = '';
+        render();
+      } else status('error');
+      stop();
+    };
+    const fallback = async () => {
+      if (job !== active || active.fallback) return;
+      active.fallback = true;
+      active.worker?.terminate();
+      try {
+        finish(await scanLocal(file, progress, () => job !== active));
+      } catch { finish(null); }
+    };
+    try {
+      const code = $('engine').textContent;
+      active.url = URL.createObjectURL(new Blob([code], {type:'text/javascript'}));
+      const worker = active.worker = new Worker(active.url);
+      worker.onmessage = ({data}) => {
+        if (data.progress !== undefined) progress(data.progress);
+        else finish(data.result);
+      };
+      worker.onerror = e => { e.preventDefault(); fallback(); };
+      worker.postMessage(file);
+    } catch { fallback(); }
+  }
+  function select(files) {
+    if (!files?.length) return;
+    if (files.length !== 1) return status('one');
+    if (/\.(gz|zip|xz|zst|zstd|bz2|7z)$/i.test(files[0].name)) return status('compressed');
+    scan(files[0]);
+  }
+  function previewText() {
+    return (demo ? '> **Synthetic demo data**\n\n' : '') + markdown(result);
+  }
+  function save(format) {
+    const isJson = format === 'json';
+    const contents = isJson ? JSON.stringify(result, null, 2) : previewText();
+    const url = URL.createObjectURL(new Blob([contents], {type:isJson ? 'application/json' : 'text/markdown'}));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'sessiondu-browser' + (demo ? '-demo' : '') + '.' + format;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+  $('open').onclick = () => $('file').click();
+  $('file').onchange = e => { select(e.target.files); e.target.value = ''; };
+  $('cancel').onclick = stop;
+  $('demo').onclick = () => scan(null);
+  $('language').onclick = () => { language = language === 'en' ? 'zh' : 'en'; translate(); };
+  $('guide').onclick = () => $('help').showModal();
+  $('export').onclick = () => {
+    $('preview').value = previewText();
+    $('copied').textContent = '';
+    $('report').showModal();
+  };
+  $('copyButton').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('preview').value);
+      $('copied').textContent = t.copied;
+    } catch {
+      $('preview').select();
+      $('copied').textContent = t.selected;
+    }
+  };
+  $('md').onclick = () => save('md');
+  $('json').onclick = () => save('json');
+  document.querySelectorAll('[data-close]').forEach(btn => btn.onclick = () => btn.closest('dialog').close());
+  $('linear').onclick = () => { log = false; drawPeaks(); };
+  $('log').onclick = () => { log = true; drawPeaks(); };
+  $('sizeSort').onclick = () => { orderByLine = false; drawRows(); };
+  $('lineSort').onclick = () => { orderByLine = true; drawRows(); };
+  window.addEventListener('dragover', e => {
+    e.preventDefault();
+    if (!document.querySelector('dialog[open]') && e.dataTransfer.types.includes('Files')) $('drop').hidden = false;
+  });
+  window.addEventListener('dragleave', e => { if (!e.relatedTarget) $('drop').hidden = true; });
+  window.addEventListener('drop', e => {
+    e.preventDefault();
+    $('drop').hidden = true;
+    if (!document.querySelector('dialog[open]')) select(e.dataTransfer.files);
+  });
+  translate();
+  scan(null);
+})();
+</script>
+</body>
+</html>

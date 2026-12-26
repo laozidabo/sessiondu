@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sessiondu</title>
+<style>/* STYLES */</style>
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+  <symbol id="up" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+  <symbol id="folder" viewBox="0 0 24 24"><path d="M3 18V6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm0-7h18"/></symbol>
+  <symbol id="photo" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 17 5-5 4 4 4-6 5 7"/><circle cx="9" cy="9" r="1"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></symbol>
+</svg>
+<header><div class="wrap nav">
+  <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+    <rect width="36" height="36" rx="10" fill="#132d2a"/>
+    <path d="M8 25v-7m6 7V11m7 14V15m6 10V8" stroke="#bafa74" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M21 25V15" stroke="#ffab74" stroke-width="3.5" stroke-linecap="round"/></svg>sessiondu</div>
+  <div class="actions">
+    <span class="privacy"><svg class="ic"><use href="#lock"/></svg><span data-t="private"></span></span>
+    <button class="plain" id="guide"><svg class="ic"><use href="#folder"/></svg><span data-t="find"></span></button>
+    <button id="language" class="small">中文</button>
+  </div>
+</div></header>
+<main class="wrap">
+  <div class="intro">
+    <div><div class="heading"><h1 data-t="title"></h1><span id="badge"></span></div>
+    <p id="subtitle"></p></div>
+    <div class="actions">
+      <button id="demo" class="plain" data-t="reset" hidden></button>
+      <button id="export" disabled><svg class="ic"><use href="#down"/></svg><span data-t="export"></span></button>
+      <button class="primary" id="open"><svg class="ic"><use href="#up"/></svg><span data-t="open"></span></button>
+      <input hidden type="file" id="file" accept=".jsonl,.ndjson,.log,.txt,application/x-ndjson">
+    </div>
+  </div>
+  <div id="status" hidden role="status"></div>
+  <div id="loading" hidden>
+    <span data-t="scan"></span><progress id="progress" max="1"></progress><span id="amount"></span>
+    <button id="cancel" class="small" data-t="cancel"></button>
+  </div>
+  <div id="overview">
+    <div class="grid">
+      <section class="panel chart">
+        <div class="between">
+          <h2 data-t="fileSize"></h2>
+          <div class="switch"><button id="linear" data-t="linear" aria-pressed="true"></button><button id="log" data-t="log" aria-pressed="false"></button></div>
+        </div>
+        <div class="metric"><strong id="total">—</strong><span id="unit"></span><span id="lines"></span></div>
+        <div id="plot"><div id="bars"></div><div id="tip" hidden></div></div>
+        <div class="axis"><span id="start"></span><span id="span"></span><span id="end"></span></div>
+      </section>
+      <section class="panel breakdown">
+        <h2 data-t="storage"></h2>
+        <div class="strip" id="strip"></div>
+        <div id="legend"></div>
+        <div class="images"><div class="between"><span><svg class="ic"><use href="#photo"/></svg><span data-t="inline"></span></span><strong id="ibytes"></strong></div>
+          <p id="inote"></p></div>
+      </section>
+    </div>
+    <aside id="finding" hidden>
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M5 14l5-5 4 4 6-8m-5 0h5v5"/></svg>
+      <div><strong id="headline"></strong><span id="detail"></span></div>
+    </aside>
+    <section class="panel records">
+      <div class="between tabletop"><h2 data-t="largest"></h2><div class="switch">
+        <button id="sizeSort" aria-pressed="true" data-t="sizeSort"></button><button id="lineSort" aria-pressed="false" data-t="lineSort"></button>
+      </div></div>
+      <table>
+        <thead><tr><th data-t="line"></th><th data-t="kind"></th><th class="num" data-t="size"></th><th class="ratio" data-t="share"></th><th class="num" data-t="img"></th><th class="num offset" data-t="offset"></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div id="none" hidden data-t="empty"></div>
+    </section>
+    <div class="foot"><span id="notes"></span><span data-t="readonly"></span></div>
+  </div>
+  <noscript>Enable JavaScript to inspect a local file.</noscript>
+</main>
+<dialog id="help" aria-labelledby="helpTitle">
+  <div class="between"><h2 id="helpTitle" data-t="find"></h2><button class="x" data-close><svg class="ic"><use href="#close"/></svg></button></div>
+  <p data-t="where"></p>
+  <h3>Codex</h3><code>~/.codex/sessions/</code><code>~/.codex/archived_sessions/</code>
+  <h3>Claude Code</h3><code>~/.claude/projects/</code>
+  <p data-t="platform"></p>
+  <h3 data-t="method"></h3><p data-t="meaning"></p>
+</dialog>
+<dialog id="report" aria-labelledby="reportTitle">
+  <div class="between"><h2 id="reportTitle" data-t="export"></h2><button class="x" data-close><svg class="ic"><use href="#close"/></svg></button></div>
+  <p data-t="safety"></p>
+  <textarea readonly id="preview" aria-label="Markdown"></textarea>
+  <div class="actions">
+    <button id="json">JSON ↓</button><button id="md">Markdown ↓</button>
+    <button id="copyButton" class="primary"><svg class="ic"><use href="#copy"/></svg><span data-t="copy"></span></button>
+  </div><div id="copied" aria-live="polite"></div>
+</dialog>
+<div id="drop" hidden><svg class="ic"><use href="#up"/></svg><span data-t="drop"></span></div>
+<script id="engine">/* ENGINE */</script>
+<script>/* VIEW */</script>
+</body>
+</html>
